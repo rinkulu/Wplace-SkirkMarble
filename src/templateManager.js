@@ -52,25 +52,25 @@ export default class TemplateManager {
     this.tileSize = 1000; // The number of pixels in a tile. Assumes the tile is square
     this.drawMult = 3; // The enlarged size for each pixel. E.g. when "3", a 1x1 pixel becomes a 1x1 pixel inside a 3x3 area. MUST BE ODD
     this.tileProgress = new Map(); // Tracks per-tile progress stats {painted, required, wrong}
-    
+
     // Smart Template Detection Properties
     this.currentlyDisplayedTemplates = new Set(); // Tracks which templates are currently being rendered
     this.lastDisplayedCount = 0; // Tracks the last count of displayed templates
     this.smartDetectionEnabled = true; // Whether smart detection is enabled
-    
+
     // Error Map Mode Properties (ported from lurk)
     this.errorMapEnabled = false; // Whether to show green/red overlay for correct/wrong pixels
     this.showCorrectPixels = true; // Show green overlay for correct pixels
     this.showWrongPixels = true; // Show red overlay for wrong pixels
     this.showUnpaintedAsWrong = false; // Mark unpainted pixels as wrong (red) (from Storage fork)
-    
+
     // Wrong Color Options
     this.includeWrongColorsInProgress = false; // Include wrong color pixels in progress calculation
     this.enhanceWrongColors = false; // Use crosshair enhance on wrong colors
-    
+
     // Load wrong color settings from storage on initialization
     this.loadWrongColorSettings();
-    
+
     // Template
     this.templatesArray = []; // All Template instnaces currently loaded (Template)
     this.templatesJSON = null; // All templates currently loaded (JSON)
@@ -92,8 +92,8 @@ export default class TemplateManager {
       "totalPixels": 0, // Total pixels across all templates
       "templates": {} // The templates
     };
-    
-    
+
+
     return json;
   }
 
@@ -105,17 +105,17 @@ export default class TemplateManager {
    */
   findDuplicateTemplate(name, pixelCount) {
     if (!this.templatesJSON?.templates) return null;
-    
+
     // Only check for duplicates if both name and pixelCount are valid
     if (!name || !pixelCount || pixelCount <= 0) return null;
-    
+
     for (const [templateKey, templateData] of Object.entries(this.templatesJSON.templates)) {
       if (templateData.name === name && templateData.pixelCount === pixelCount) {
         debugLog(` Found duplicate template: ${templateKey} (${name}, ${pixelCount} pixels)`);
         return templateKey;
       }
     }
-    
+
     return null;
   }
 
@@ -146,33 +146,33 @@ export default class TemplateManager {
       file: blob,
       coords: coords
     });
-    
+
     // Process template tiles (this is the heavy operation - do it only once!)
     const { templateTiles, templateTilesBuffers } = await template.createTemplateTiles(this.tileSize);
     template.chunked = templateTiles;
 
     // Check for duplicate templates AFTER processing (using actual pixel count)
     debugLog(` Creating template: "${name}" with ${template.pixelCount} pixels`);
-    
+
     const ENABLE_DUPLICATE_DETECTION = true;
     const duplicateKey = ENABLE_DUPLICATE_DETECTION ? this.findDuplicateTemplate(name, template.pixelCount) : null;
-    
+
     let finalSortID = nextSortID;
     if (duplicateKey) {
       // Replace existing template
       finalSortID = parseInt(duplicateKey.split(' ')[0]);
       this.overlay.handleDisplayStatus(`Duplicate detected! Replacing existing template "${name}"...`);
       debugLog(`Replacing duplicate template: ${duplicateKey}`);
-      
+
       // Update template with existing sortID
       template.sortID = finalSortID;
-      
+
       // Remove old template from array
       const oldTemplateIndex = this.templatesArray.findIndex(t => `${t.sortID} ${t.authorID}` === duplicateKey);
       if (oldTemplateIndex !== -1) {
         this.templatesArray.splice(oldTemplateIndex, 1);
       }
-      
+
       // Remove old template from JSON
       if (this.templatesJSON.templates[duplicateKey]) {
         delete this.templatesJSON.templates[duplicateKey];
@@ -192,7 +192,7 @@ export default class TemplateManager {
     } catch (error) {
       debugLog('Failed to create thumbnail from original image:', error);
     }
-    
+
     // Appends a child into the templates object
     // The child's name is the number of templates already in the list (sort order) plus the encoded player ID
     this.templatesJSON.templates[`${template.sortID} ${template.authorID}`] = {
@@ -244,10 +244,10 @@ export default class TemplateManager {
       console.error('❌ Cannot store templates: this.templatesJSON is null/undefined');
       return;
     }
-    
+
     const data = JSON.stringify(this.templatesJSON);
     const timestamp = Date.now();
-    
+
     // Try TamperMonkey storage first
     try {
       if (typeof GM !== 'undefined' && GM.setValue) {
@@ -284,7 +284,7 @@ export default class TemplateManager {
     } catch (error) {
       console.warn('⚠️ TamperMonkey storage failed:', error);
     }
-    
+
     // Fallback to localStorage
     try {
       const CHUNK_SIZE = 900000; // ~0.9MB
@@ -334,14 +334,14 @@ export default class TemplateManager {
       });
 
       // COMPLETE CLEANUP: Clear all template-related caches and data
-      
+
       // 1. Clear template's own caches (enhanced tiles, etc.)
       if (templateToDelete) {
         // Clear enhanced tiles cache
         if (templateToDelete.enhancedTilesCache) {
           templateToDelete.enhancedTilesCache.clear();
         }
-        
+
         // Dispose of template's chunked bitmaps to free memory
         if (templateToDelete.chunked) {
           for (const [tileKey, bitmap] of Object.entries(templateToDelete.chunked)) {
@@ -471,7 +471,7 @@ export default class TemplateManager {
         const matchingTileBlobs = matchingTiles.map(tile => {
 
           const coords = tile.split(','); // [x, y, x, y] Tile/pixel coordinates
-          
+
           return {
             bitmap: template.chunked[tile],
             tileCoords: [coords[0], coords[1]],
@@ -489,7 +489,7 @@ export default class TemplateManager {
     debugLog(`templateCount = ${templateCount}`);
 
     if (templateCount > 0) {
-      
+
       // SMART DETECTION: Track which templates are currently being displayed
       this.currentlyDisplayedTemplates.clear();
       for (const template of templateArray) {
@@ -505,10 +505,10 @@ export default class TemplateManager {
           }
         }
       }
-      
+
       this.lastDisplayedCount = this.currentlyDisplayedTemplates.size;
       debugLog(`[Smart Detection] Currently displaying ${this.lastDisplayedCount} templates`);
-      
+
       // Calculate total pixel count for templates actively being displayed in this tile
       const totalPixels = templateArray
         .filter(template => {
@@ -517,19 +517,19 @@ export default class TemplateManager {
           const matchingTiles = Object.keys(template.chunked).filter(tile =>
             tile.startsWith(tileCoords)
           );
-          
+
           // Check if template is enabled
           const templateKey = `${template.sortID} ${template.authorID}`;
           const isEnabled = this.isTemplateEnabled(templateKey);
-          
+
           return matchingTiles.length > 0 && isEnabled;
         })
         .reduce((sum, template) => sum + (template.pixelCount || 0), 0);
-      
+
       // Format pixel count with locale-appropriate thousands separators for better readability
       // Examples: "1,234,567" (US), "1.234.567" (DE), "1 234 567" (FR)
       const pixelCountFormatted = new Intl.NumberFormat().format(totalPixels);
-      
+
       // Display status information about the templates being rendered
       this.overlay.handleDisplayStatus(
         `Displaying ${templateCount} template${templateCount == 1 ? '' : 's'}.\nTotal pixels: ${pixelCountFormatted}`
@@ -540,7 +540,7 @@ export default class TemplateManager {
       this.lastDisplayedCount = 0;
       debugLog(`[Smart Detection] No templates displayed`);
     }
-    
+
     const tileBitmap = await createImageBitmap(tileBlob);
 
     const canvas = document.createElement('canvas');
@@ -567,10 +567,10 @@ export default class TemplateManager {
       // Get the corresponding template instance to check for disabled colors
       const currentTemplate = templateArray[i]; // Use the correct template from the array
       const hasDisabledColors = currentTemplate && currentTemplate.getDisabledColors().length > 0;
-      
+
                      // Check if any colors have enhanced mode enabled OR if wrong colors should be enhanced
        const hasEnhancedColors = currentTemplate && (currentTemplate.enhancedColors.size > 0 || this.enhanceWrongColors);
-       
+
        // Debug wrong colors enhance setting
        if (this.enhanceWrongColors) {
          debugLog(`Enhance Wrong Colors is ENABLED`);
@@ -587,7 +587,7 @@ export default class TemplateManager {
            }
          }
        }
-      
+
       // Debug logs
       debugLog(`Template: ${currentTemplate?.displayName}`);
       debugLog(`Has enhanced colors: ${hasEnhancedColors} (${currentTemplate?.enhancedColors.size || 0} colors)`);
@@ -595,7 +595,7 @@ export default class TemplateManager {
       if (hasEnhancedColors) {
         debugLog(`Enhanced colors:`, Array.from(currentTemplate.enhancedColors));
       }
-      
+
       if (!hasEnhancedColors && !hasDisabledColors) {
         // Fast path: Normal drawing without enhancement or color filtering
         debugLog(`Using fast path (no enhancements)`);
@@ -604,33 +604,33 @@ export default class TemplateManager {
         // Enhanced/Filtered path: Real-time processing for color filtering and/or enhanced mode
         debugLog(`Using enhanced/filtered path`);
         debugLog(`Template bitmap size: ${template.bitmap.width}x${template.bitmap.height}`);
-        
+
         const tempCanvas = document.createElement('canvas');
         tempCanvas.width = template.bitmap.width;
         tempCanvas.height = template.bitmap.height;
         const tempCtx = tempCanvas.getContext('2d');
         tempCtx.imageSmoothingEnabled = false;
-        
+
         // Draw original template to temp canvas
         tempCtx.drawImage(template.bitmap, 0, 0);
-        
+
         // Get image data for processing
         const imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
         const data = imageData.data;
         const width = tempCanvas.width;
         const height = tempCanvas.height;
-        
+
         // Create a copy for border detection if enhanced mode is enabled
         const originalData = hasEnhancedColors ? new Uint8ClampedArray(data) : null;
         const enhancedPixels = hasEnhancedColors ? new Set() : null;
-        
+
         // Get the current canvas state (including painted pixels) for crosshair collision detection
         let canvasData = null;
         if (hasEnhancedColors) {
           const canvasImageData = context.getImageData(0, 0, canvas.width, canvas.height);
           canvasData = canvasImageData.data;
         }
-        
+
                  // First pass: Apply color filtering to center pixels
          if (hasDisabledColors) {
            for (let y = 0; y < height; y++) {
@@ -639,19 +639,19 @@ export default class TemplateManager {
                if (x % this.drawMult !== 1 || y % this.drawMult !== 1) {
                  continue;
                }
-               
+
                const i = (y * width + x) * 4;
                const r = data[i];
                const g = data[i + 1];
                const b = data[i + 2];
                const alpha = data[i + 3];
-               
+
                // Skip transparent pixels
                if (alpha === 0) continue;
-               
+
                // Check if this color is disabled
                const isDisabled = currentTemplate.isColorDisabled([r, g, b]);
-               
+
                if (isDisabled) {
                  // Hide disabled colors by making them transparent
                  data[i + 3] = 0;
@@ -666,27 +666,27 @@ export default class TemplateManager {
            // IMPORTANT: Only process center pixels of 3x3 blocks (template pixels) to avoid affecting painted pixels
            debugLog(`Scanning for enhanced template pixels...`);
            let enhancedPixelCount = 0;
-           
+
            for (let y = 0; y < height; y++) {
              for (let x = 0; x < width; x++) {
                // Only process center pixels of 3x3 blocks (same as template creation)
                if (x % this.drawMult !== 1 || y % this.drawMult !== 1) {
                  continue;
                }
-               
+
                const i = (y * width + x) * 4;
                const alpha = originalData[i + 3];
-               
+
                if (alpha > 0) {
                  const r = originalData[i];
                  const g = originalData[i + 1];
                  const b = originalData[i + 2];
-                 
+
                                                                                        // Check if this color should be enhanced (normal enhanced OR wrong colors enhanced)
                  const isNormalEnhanced = currentTemplate.isColorEnhanced([r, g, b]);
                  // For wrong colors enhancement, we'll detect wrong colors separately and add them to enhanced pixels
                  const shouldBeEnhanced = isNormalEnhanced;
-                 
+
                  if (shouldBeEnhanced) {
                    enhancedPixels.add(`${x},${y}`);
                    enhancedPixelCount++;
@@ -694,23 +694,23 @@ export default class TemplateManager {
                }
              }
            }
-           
+
                         debugLog(`Found ${enhancedPixelCount} enhanced pixels`);
            }
-        
+
          // Apply enhanced mode crosshair effects
          if (hasEnhancedColors && enhancedPixels && enhancedPixels.size > 0) {
-           
+
            // Enhanced mode with performance limits
            if (enhancedPixels.size > 700000) {
              debugLog(`Skipping enhanced mode: ${enhancedPixels.size} pixels (performance limit)`);
            } else {
              let crosshairCenterCount = 0;
-             
+
              // Get canvas region data only once and only for the template area
              const templateOffsetX = Number(template.pixelCoords[0]) * this.drawMult;
              const templateOffsetY = Number(template.pixelCoords[1]) * this.drawMult;
-             
+
              let canvasRegionData = null;
              try {
                if (templateOffsetX >= 0 && templateOffsetY >= 0 && 
@@ -722,31 +722,31 @@ export default class TemplateManager {
              } catch (error) {
                debugLog('Could not get canvas region, using fallback mode');
              }
-             
+
               // Process enhanced pixels efficiently 
               const enhancedPixelsArray = Array.from(enhancedPixels);
               const isLargeTemplate = enhancedPixelsArray.length > 25000;
               const chunkSize = isLargeTemplate ? 8000 : enhancedPixelsArray.length;
-             
+
              // Track wrong color pixels
              const wrongColorPixels = new Set();
              let wrongColorCount = 0;
-             
+
               // Detect wrong color pixels
               if (this.enhanceWrongColors) {
                 if (enhancedPixelsArray.length > 15000) {
                   debugLog(`Scanning ${enhancedPixelsArray.length} pixels for wrong colors`);
                 }
-               
+
                for (const pixelCoord of enhancedPixelsArray) {
                  const [px, py] = pixelCoord.split(',').map(Number);
-                 
+
                  // Get template color at this position
                  const templateIndex = (py * width + px) * 4;
                  const templateR = originalData[templateIndex];
                  const templateG = originalData[templateIndex + 1];
                  const templateB = originalData[templateIndex + 2];
-                 
+
                  // Check canvas color at same position
                  let canvasR = 0, canvasG = 0, canvasB = 0, canvasA = 0;
                  if (canvasRegionData) {
@@ -766,51 +766,51 @@ export default class TemplateManager {
                      canvasA = canvasData[canvasIndex + 3];
                    }
                  }
-                 
+
                  // Check if pixel is painted but wrong color
                  if (canvasA > 0 && (canvasR !== templateR || canvasG !== templateG || canvasB !== templateB)) {
                    wrongColorPixels.add(pixelCoord);
                    wrongColorCount++;
-                   
+
                   }
                }
-               
+
                 // Add wrong color pixels to enhanced pixels set for crosshair processing
                for (const pixelCoord of wrongColorPixels) {
                  enhancedPixels.add(pixelCoord);
                }
-               
+
                 // Update the array with the new pixels
                 const updatedEnhancedPixelsArray = Array.from(enhancedPixels);
                 if (wrongColorCount > 50) {
                   debugLog(`Found ${wrongColorCount} wrong colors, total enhanced: ${updatedEnhancedPixelsArray.length}`);
                 }
              }
-             
+
              // Get border setting once for the entire tile
              const borderEnabled = this.getBorderEnabled();
              let borderCount = 0;
-             
+
              // Use updated array if wrong colors were detected, otherwise use original
              const finalEnhancedPixelsArray = (this.enhanceWrongColors && wrongColorCount > 0 && typeof updatedEnhancedPixelsArray !== 'undefined') ? updatedEnhancedPixelsArray : enhancedPixelsArray;
-             
+
              for (let chunkStart = 0; chunkStart < finalEnhancedPixelsArray.length; chunkStart += chunkSize) {
                const chunkEnd = Math.min(chunkStart + chunkSize, finalEnhancedPixelsArray.length);
                const chunk = finalEnhancedPixelsArray.slice(chunkStart, chunkEnd);
-               
+
                 // Progress logging for large templates
                 if (isLargeTemplate && chunkStart > 0 && Math.floor(chunkStart/chunkSize) % 3 === 0) {
                   const currentChunk = Math.floor(chunkStart/chunkSize) + 1;
                   const totalChunks = Math.ceil(finalEnhancedPixelsArray.length/chunkSize);
                   debugLog(`Processing ${currentChunk}/${totalChunks} (${Math.round((chunkStart/finalEnhancedPixelsArray.length)*100)}%)`);
                 }
-               
+
                for (const pixelCoord of chunk) {
                  const [px, py] = pixelCoord.split(',').map(Number);
-                 
+
                  // Determine if this is a wrong color pixel
                  const isWrongColor = wrongColorPixels.has(pixelCoord);
-                 
+
                  // Build base offsets and optionally add expansion as EXTRA if base is eligible
                  const enhancedOn = this.getEnhancedSizeEnabled();
                  const baseOffsets = [[0, -1], [0, 1], [-1, 0], [1, 0]];
@@ -847,19 +847,19 @@ export default class TemplateManager {
                     }
                   }
                  }
-                 
+
                  for (const [dx, dy, type] of crosshairOffsets) {
                    const x = px + dx;
                    const y = py + dy;
-                   
+
                    // Quick bounds check
                    if (x < 0 || x >= width || y < 0 || y >= height) continue;
-                   
+
                    const i = (y * width + x) * 4;
-                   
+
                    // Only modify transparent template pixels
                    if (originalData[i + 3] !== 0) continue;
-                   
+
                    // Standard logic: skip if already painted (but allow wrong color crosshairs)
                    let skipPainted = false;
                    if (canvasRegionData) {
@@ -873,38 +873,38 @@ export default class TemplateManager {
                        skipPainted = canvasData[canvasIndex + 3] > 0;
                      }
                    }
-                   
+
                    // For wrong colors, we want to show crosshair even if pixel is painted (to highlight the wrong color)
                    if (skipPainted && !isWrongColor) continue;
-                   
+
                    // Apply crosshair with same color system for both normal and wrong colors
                    const crosshairColor = this.getCrosshairColor();
-                   
+
                    data[i] = crosshairColor.rgb[0]; 
                    data[i + 1] = crosshairColor.rgb[1]; 
                    data[i + 2] = crosshairColor.rgb[2]; 
                    data[i + 3] = crosshairColor.alpha;
                    crosshairCenterCount++;
                  }
-               
+
                  // Apply corner borders if enabled
                  if (borderEnabled) {
                    const cornerOffsets = [
                      [1, 1], [-1, 1], [1, -1], [-1, -1] // Diagonal corners
                    ];
-                   
+
                    for (const [dx, dy] of cornerOffsets) {
                      const x = px + dx;
                      const y = py + dy;
-                     
+
                      // Quick bounds check
                      if (x < 0 || x >= width || y < 0 || y >= height) continue;
-                     
+
                      const i = (y * width + x) * 4;
-                     
+
                      // Only modify transparent template pixels
                      if (originalData[i + 3] !== 0) continue;
-                     
+
                      // Fast canvas collision check
                      let skipPainted = false;
                      if (canvasRegionData) {
@@ -918,9 +918,9 @@ export default class TemplateManager {
                          skipPainted = canvasData[canvasIndex + 3] > 0;
                        }
                      }
-                     
+
                      if (skipPainted) continue;
-                     
+
                      // Apply blue corner border
                      data[i] = 0;       // No red
                      data[i + 1] = 100; // Some green  
@@ -931,17 +931,17 @@ export default class TemplateManager {
                  }
                }
              }
-             
+
                debugLog(`Applied ${crosshairCenterCount} crosshairs and ${borderCount} borders`);
                if (this.enhanceWrongColors && wrongColorCount > 0) {
                  debugLog(`Enhanced ${wrongColorCount} wrong color pixels`);
                }
            }
          }
-        
+
         // Put the processed image data back
         tempCtx.putImageData(imageData, 0, 0);
-        
+
         // Draw the processed template
         context.drawImage(tempCanvas, Number(template.pixelCoords[0]) * this.drawMult, Number(template.pixelCoords[1]) * this.drawMult);
       }
@@ -953,7 +953,7 @@ export default class TemplateManager {
       let paintedCount = 0;
       let wrongCount = 0;
       let requiredCount = 0;
-      
+
       try {
         // CRITICAL FIX: Always use fresh tile blob data (no cache for pixel analysis)
         // Extract tileX and tileY from tileCoords parameter
@@ -962,12 +962,12 @@ export default class TemplateManager {
         const tileY = parseInt(coordsParts[1]);
         const tileKey = `${tileX},${tileY}`;
         let tileImageData;
-        
+
         // ALWAYS get fresh data for accurate pixel counting
         {
           // CRITICAL FIX: Use the actual tile blob data (from server)
           // This represents the real pixels painted on the server, not our template overlay
-          
+
           // Get the raw tile data directly from tileBlob parameter
           const realTileBitmap = await createImageBitmap(tileBlob);
           const realTileCanvas = document.createElement('canvas');
@@ -977,15 +977,15 @@ export default class TemplateManager {
           realTileCtx.imageSmoothingEnabled = false;
           realTileCtx.clearRect(0, 0, drawSize, drawSize);
           realTileCtx.drawImage(realTileBitmap, 0, 0, drawSize, drawSize);
-          
+
           tileImageData = realTileCtx.getImageData(0, 0, drawSize, drawSize);
           debugLog(`[Fresh Analysis] Using fresh tile data for ${tileKey}`);
         }
-        
+
         const tilePixels = tileImageData.data;
-        
+
         debugLog(` [Real Tile Analysis] Using actual tile data from server: ${drawSize}x${drawSize}`);
-        
+
         // Prepare per-color breakdown that will be populated from template bitmap comparisons
         const colorBreakdown = {};
 
@@ -1009,22 +1009,22 @@ export default class TemplateManager {
             for (let x = 0; x < tempW; x++) {
               // Only evaluate the center pixel of each 3x3 block
               if ((x % this.drawMult) !== 1 || (y % this.drawMult) !== 1) { continue; }
-              
+
               const gx = x + offsetX;
               const gy = y + offsetY;
               if (gx < 0 || gy < 0 || gx >= drawSize || gy >= drawSize) { continue; }
-              
+
               const tIdx = (y * tempW + x) * 4;
               const tr = tData[tIdx];
               const tg = tData[tIdx + 1];
               const tb = tData[tIdx + 2];
               const ta = tData[tIdx + 3];
-              
+
               // Ignore transparent and semi-transparent (deface uses alpha 32)
               if (ta < 64) { continue; }
               // Ignore #deface explicitly
               if (tr === 222 && tg === 250 && tb === 206) { continue; }
-              
+
               const colorKey = `${tr},${tg},${tb}`;
               if (!colorBreakdown[colorKey]) {
                 colorBreakdown[colorKey] = { painted: 0, required: 0, wrong: 0, missing: 0, firstWrongPixel: null, firstMissingPixel: null };
@@ -1060,7 +1060,7 @@ export default class TemplateManager {
             }
           }
         }
-        
+
         const missingCount = requiredCount - paintedCount - wrongCount;
         this.tileProgress.set(tileCoords, {
           painted: paintedCount,
@@ -1069,30 +1069,30 @@ export default class TemplateManager {
           missing: missingCount,
           colorBreakdown: colorBreakdown // NEW: Per-color detailed stats
         });
-        
+
         // DETAILED ACCURACY DEBUG: Show change from last analysis
         const lastProgressKey = `lastProgress_${tileX}_${tileY}`;
         const lastProgress = this[lastProgressKey] || { painted: 0, required: 0, wrong: 0 };
         const paintedDiff = paintedCount - lastProgress.painted;
         const wrongDiff = wrongCount - lastProgress.wrong;
-        
+
         if (paintedDiff !== 0 || wrongDiff !== 0) {
           debugLog(`[Accuracy Debug] Change detected:`);
           debugLog(`   Painted: ${paintedDiff > 0 ? '+' : ''}${paintedDiff} (${lastProgress.painted} → ${paintedCount})`);
           debugLog(`   ❌ Wrong: ${wrongDiff > 0 ? '+' : ''}${wrongDiff} (${lastProgress.wrong} → ${wrongCount})`);
           debugLog(`   Net Progress: ${paintedDiff - wrongDiff} pixels`);
         }
-        
+
         // Store current progress for next comparison
         this[lastProgressKey] = { painted: paintedCount, required: requiredCount, wrong: wrongCount };
-        
+
         debugLog(`[Tile Progress] ${tileCoords}: ${paintedCount}/${requiredCount} painted, ${wrongCount} wrong`);
-        
+
         // CROSSHAIR COMPARISON DEBUG: Compare with enhanced mode logic
         const missingPixels = requiredCount - paintedCount;
         const totalProblems = missingPixels + wrongCount;
         debugLog(`[Crosshair Debug] Missing: ${missingPixels}, Wrong: ${wrongCount}, Total problems: ${totalProblems}`);
-        
+
       } catch (error) {
         console.warn('Failed to compute tile progress stats:', error);
       }
@@ -1152,7 +1152,7 @@ export default class TemplateManager {
                 const tg = tData[tIdx + 1];
                 const tb = tData[tIdx + 2];
                 const ta = tData[tIdx + 3];
-                
+
                 // Handle template transparent pixel (alpha < 64): wrong if board has any site palette color here
                 if (ta < 64) {
                   try {
@@ -1170,7 +1170,7 @@ export default class TemplateManager {
                   } catch (_) {}
                   continue;
                 }
-                
+
                 // Treat #deface as Transparent palette color (required and paintable)
                 // Ignore non-palette colors (match against allowed set when available)
                 try {
@@ -1242,7 +1242,7 @@ export default class TemplateManager {
             }
           }
         }
-        
+
       } catch (error) {
         console.warn('Failed to render error map overlay:', error);
       }
@@ -1290,7 +1290,7 @@ export default class TemplateManager {
   async #parseBlueMarble(json) {
 
     debugLog(`Parsing BlueMarble...`);
-    
+
     // *** FIX: Restore templatesJSON from loaded data ***
     this.templatesJSON = json;
 
@@ -1322,7 +1322,7 @@ export default class TemplateManager {
             const templateBitmap = await createImageBitmap(templateBlob) // Blob -> Bitmap
             return [tile, templateBitmap];
           });
-          
+
           const processedTiles = await Promise.all(tilePromises);
           for (const [tile, bitmap] of processedTiles) {
             templateTiles[tile] = bitmap;
@@ -1337,23 +1337,23 @@ export default class TemplateManager {
           template.chunked = templateTiles;
           // Restore pixel count from stored data for fast loading
           template.pixelCount = templateValue.pixelCount || 0;
-          
+
           // Load disabled colors if they exist
           const disabledColors = templateValue.disabledColors;
           if (disabledColors && Array.isArray(disabledColors)) {
             template.setDisabledColors(disabledColors);
           }
-          
+
           // Load enhanced colors if they exist
           const enhancedColors = templateValue.enhancedColors;
           if (enhancedColors && Array.isArray(enhancedColors)) {
             template.setEnhancedColors(enhancedColors);
           }
-          
+
           // Wrong color settings are now managed globally, not per template
           // These settings should not be overridden during template loading
           // The settings are loaded from storage in the constructor and should persist
-          
+
           this.templatesArray.push(template);
           // Template loaded successfully
         }
@@ -1382,17 +1382,17 @@ export default class TemplateManager {
 
     // Update JSON
     this.templatesJSON.templates[templateKey].enabled = enabled;
-    
+
     // Update metadata
     this.templatesJSON.lastModified = new Date().toISOString();
-    
+
     // Save to storage
     this.#storeTemplates();
-    
+
     // CRITICAL FIX: Clear tile progress cache when template enabled state changes
     // This prevents disabled template data from leaking into progress calculations
     this.clearTileProgressCache();
-    
+
     debugLog(`${enabled ? 'Enabled' : 'Disabled'} template: ${templateKey} - cleared tile progress cache`);
     return true;
   }
@@ -1447,7 +1447,7 @@ export default class TemplateManager {
   setSmartDetectionEnabled(enabled) {
     this.smartDetectionEnabled = enabled;
     debugLog(`[Smart Detection] ${enabled ? 'Enabled' : 'Disabled'} smart template detection`);
-    
+
     // Clear cache to force recalculation with new detection mode
     this.clearTileProgressCache();
   }
@@ -1492,13 +1492,13 @@ export default class TemplateManager {
     }
 
     const template = this.templatesArray[templateIndex];
-    
+
     try {
       debugLog('Updating template color filter settings, disabled colors:', template.getDisabledColors());
-      
+
       // Only update storage settings, DON'T modify the actual tiles
       // Color filtering will be applied during drawTemplateOnTile()
-      
+
       // Update JSON if it exists
       if (this.templatesJSON && this.templatesJSON.templates) {
         const templateKey = `${template.sortID} ${template.authorID}`;
@@ -1510,12 +1510,12 @@ export default class TemplateManager {
           debugLog('JSON updated with new filter settings (settings only, tiles unchanged)');
         }
       }
-      
+
       // Store updated settings
       await this.#storeTemplates();
-      
+
       debugLog('Template color filter settings updated successfully');
-      
+
     } catch (error) {
       console.error('Error updating template color filter settings:', error);
       this.overlay.handleDisplayError('Failed to update template color filter settings');
@@ -1536,7 +1536,7 @@ export default class TemplateManager {
 
     const template = this.templatesArray[templateIndex];
     template.setDisabledColors(disabledColors);
-    
+
     // Update the template tiles
     await this.updateTemplateWithColorFilter(templateIndex);
   }
@@ -1550,7 +1550,7 @@ export default class TemplateManager {
     if (!this.templatesArray || !this.templatesArray[templateIndex]) {
       return [];
     }
-    
+
     return this.templatesArray[templateIndex].getDisabledColors();
   }
 
@@ -1562,11 +1562,11 @@ export default class TemplateManager {
    */
   calculateRemainingPixelsByColor(templateIndex = 0, onlyEnabledTemplates = true) {
     debugLog('[Enhanced Pixel Analysis] Starting calculation for template index:', templateIndex);
-    
+
     // SMART DETECTION: Use only currently displayed templates if smart detection is enabled and only 1 template is displayed
     let useSmartDetection = false;
     let smartTemplateKeys = new Set();
-    
+
     if (this.smartDetectionEnabled && this.lastDisplayedCount === 1 && this.currentlyDisplayedTemplates.size === 1) {
       useSmartDetection = true;
       smartTemplateKeys = new Set(this.currentlyDisplayedTemplates);
@@ -1578,10 +1578,10 @@ export default class TemplateManager {
         }
       }
     }
-    
+
     // NEW: Get list of enabled templates for filtering
     const enabledTemplateKeys = useSmartDetection ? smartTemplateKeys : new Set();
-    
+
     if (!useSmartDetection && onlyEnabledTemplates && this.templatesArray) {
       for (const template of this.templatesArray) {
         const templateKey = `${template.sortID} ${template.authorID}`;
@@ -1592,15 +1592,15 @@ export default class TemplateManager {
           debugLog(`❌ [Progress Filter] Excluding disabled template: ${templateKey} (${template.displayName})`);
         }
       }
-      
+
       if (enabledTemplateKeys.size === 0) {
         console.warn('🚨 [Enhanced Pixel Analysis] No enabled templates found');
         return {};
       }
-      
+
       debugLog(`[Progress Filter] Will calculate progress for ${enabledTemplateKeys.size} enabled templates only`);
     }
-    
+
     // NEW: Find the first enabled template to use as reference instead of using templateIndex
     let template = null;
     if (onlyEnabledTemplates && enabledTemplateKeys.size > 0) {
@@ -1613,7 +1613,7 @@ export default class TemplateManager {
           break;
         }
       }
-      
+
       if (!template) {
         console.warn('🚨 [Enhanced Pixel Analysis] No enabled template found for reference');
         return {};
@@ -1627,46 +1627,46 @@ export default class TemplateManager {
       template = this.templatesArray[templateIndex];
       debugLog('[Enhanced Pixel Analysis] Template found (fallback):', template.displayName);
     }
-    
+
           // Using fresh tile data for accurate analysis (no cache)
       debugLog('[Enhanced Pixel Analysis] Using fresh tile analysis for accuracy (enabled templates filtering:', onlyEnabledTemplates, ')');
-    
+
     try {
       // Check if we have tile-based progress data (from Storage fork logic)
       debugLog('[Enhanced Pixel Analysis] Checking tile progress data:', this.tileProgress);
-      
+
       if (this.tileProgress && this.tileProgress.size > 0) {
         // Use tile-based analysis like the Storage fork
         const colorStats = {};
-        
+
         // Aggregate painted/wrong across tiles - WITH REAL PER-COLOR STATS
         let totalPainted = 0;
         let totalRequired = 0;
         let totalWrong = 0;
         const realColorStats = {}; // Real per-color statistics from tile analysis
-        
+
         for (const [tileKey, stats] of this.tileProgress.entries()) {
           // NEW: Filter tiles by enabled templates only
           let shouldIncludeTile = true;
-          
+
           if (onlyEnabledTemplates && enabledTemplateKeys.size > 0) {
             // Check if this tile belongs to any enabled template
             shouldIncludeTile = false;
-            
+
             // Extract tile coordinates for template matching
             const [tileX, tileY] = tileKey.split(',').map(coord => parseInt(coord));
-            
+
             for (const template of this.templatesArray) {
               const templateKey = `${template.sortID} ${template.authorID}`;
-              
+
               // Only check enabled templates
               if (!enabledTemplateKeys.has(templateKey)) continue;
-              
+
               // Check if this tile intersects with any template chunks
               if (template.chunked) {
                 for (const chunkKey of Object.keys(template.chunked)) {
                   const [chunkTileX, chunkTileY] = chunkKey.split(',').map(coord => parseInt(coord));
-                  
+
                   if (chunkTileX === tileX && chunkTileY === tileY) {
                     shouldIncludeTile = true;
                     debugLog(`[Progress Filter] Including tile ${tileKey} from enabled template: ${template.displayName}`);
@@ -1674,20 +1674,20 @@ export default class TemplateManager {
                   }
                 }
               }
-              
+
               if (shouldIncludeTile) break;
             }
-            
+
             if (!shouldIncludeTile) {
               debugLog(`🚫 [Progress Filter] Excluding tile ${tileKey} (belongs to disabled template)`);
               continue;
             }
           }
-          
+
           totalPainted += stats.painted || 0;
           totalRequired += stats.required || 0;  
           totalWrong += stats.wrong || 0;
-          
+
           // NEW: Aggregate real per-color stats from this tile
           if (stats.colorBreakdown) {
             for (const [colorKey, colorData] of Object.entries(stats.colorBreakdown)) {
@@ -1700,36 +1700,36 @@ export default class TemplateManager {
             }
           }
         }
-        
+
         debugLog(`[Enhanced Pixel Analysis] Aggregated from ${this.tileProgress.size} tiles (filtering: ${onlyEnabledTemplates ? 'enabled only' : 'all templates'}):`);
         debugLog(`   Total painted: ${totalPainted.toLocaleString()}`);
         debugLog(`   Total required: ${totalRequired.toLocaleString()}`);
         debugLog(`   Total wrong: ${totalWrong.toLocaleString()}`);
         debugLog(`[Real Color Stats] Found ${Object.keys(realColorStats).length} colors with precise data`);
-        
+
         // Use template's color palette to break down by color
         debugLog('[Enhanced Pixel Analysis] Template colorPalette:', template.colorPalette);
         // debugLog('🔍 [Enhanced Pixel Analysis] ColorPalette keys:', Object.keys(template.colorPalette || {}));
-        
+
         // If no color palette, rebuild it from tile data
         if (!template.colorPalette || Object.keys(template.colorPalette).length === 0) {
           // debugLog('🔧 [Enhanced Pixel Analysis] Color palette empty, rebuilding from tiles...');
           template.colorPalette = this.buildColorPaletteFromTileProgress(template);
           // debugLog('🔧 [Enhanced Pixel Analysis] Rebuilt palette:', Object.keys(template.colorPalette));
         }
-        
+
         if (template.colorPalette && Object.keys(template.colorPalette).length > 0) {
           for (const [colorKey, paletteInfo] of Object.entries(template.colorPalette)) {
             const colorCount = paletteInfo.count || 0;
-            
+
             // Use REAL color data if available, otherwise fall back to proportional
             let paintedForColor, wrongForColor, needsCrosshair, percentage;
-            
+
                          if (realColorStats[colorKey]) {
                // Use PRECISE data from per-color tile analysis
                paintedForColor = realColorStats[colorKey].painted;
                wrongForColor = realColorStats[colorKey].wrong;
-               
+
                // Apply wrong color logic based on settings
                if (this.includeWrongColorsInProgress) {
                  // Include wrong colors in progress calculation (wrong pixels count as "painted")
@@ -1738,14 +1738,14 @@ export default class TemplateManager {
                  needsCrosshair = effectiveRequired - effectivePainted;
                  percentage = effectiveRequired > 0 ? 
                    Math.round((effectivePainted / effectiveRequired) * 100) : 0;
-                 
+
                 //  debugLog(`🎯 [REAL DATA + WRONG] ${colorKey}: ${effectivePainted}/${effectiveRequired} (${percentage}%) - ${needsCrosshair} need crosshair (includes ${wrongForColor} wrong)`);
                } else {
                  // Standard calculation (exclude wrong colors)
                  needsCrosshair = realColorStats[colorKey].required - paintedForColor;
                  percentage = realColorStats[colorKey].required > 0 ? 
                    Math.round((paintedForColor / realColorStats[colorKey].required) * 100) : 0;
-                 
+
                 //  debugLog(`🎯 [REAL DATA] ${colorKey}: ${paintedForColor}/${realColorStats[colorKey].required} (${percentage}%) - ${needsCrosshair} need crosshair`);
                }
             } else {
@@ -1753,37 +1753,37 @@ export default class TemplateManager {
               const proportionOfTemplate = totalRequired > 0 ? colorCount / totalRequired : 0;
               paintedForColor = Math.round(totalPainted * proportionOfTemplate);
               wrongForColor = Math.round(totalWrong * proportionOfTemplate);
-              
+
                              if (this.includeWrongColorsInProgress) {
                  // Include wrong colors in progress calculation (wrong pixels count as "painted")
                  const effectivePainted = paintedForColor + wrongForColor;
                  const effectiveRequired = colorCount; // Keep original required, wrong pixels are already part of it
                  needsCrosshair = effectiveRequired - effectivePainted;
                  percentage = effectiveRequired > 0 ? Math.round((effectivePainted / effectiveRequired) * 100) : 0;
-                 
+
                  debugLog(`[ESTIMATED + WRONG] ${colorKey}: ${effectivePainted}/${effectiveRequired} (${percentage}%) - ${needsCrosshair} need crosshair (includes ${wrongForColor} wrong)`);
                } else {
                 // Standard calculation (exclude wrong colors)
                 needsCrosshair = colorCount - paintedForColor;
                 percentage = colorCount > 0 ? Math.round((paintedForColor / colorCount) * 100) : 0;
-                
+
                 // debugLog(`📊 [ESTIMATED] ${colorKey}: ${paintedForColor}/${colorCount} (${percentage}%) - ${needsCrosshair} need crosshair`);
               }
             }
-            
+
             // Apply wrong color logic to painted count for mini tracker
             const effectivePaintedForTracker = this.includeWrongColorsInProgress ? 
               paintedForColor + wrongForColor : paintedForColor;
-            
+
             // Recalculate percentage based on the effective painted count for mini tracker consistency
             const totalRequiredForColor = realColorStats[colorKey] ? realColorStats[colorKey].required : colorCount;
             const correctedPercentage = totalRequiredForColor > 0 ? 
               Math.round((effectivePaintedForTracker / totalRequiredForColor) * 100) : 0;
-            
+
             if (this.includeWrongColorsInProgress && wrongForColor > 0) {
               // debugLog(`🔧 [Mini Tracker Fix] ${colorKey}: painted ${paintedForColor} + wrong ${wrongForColor} = ${effectivePaintedForTracker} (${correctedPercentage}%) - was ${percentage}%`);
             }
-            
+
             colorStats[colorKey] = {
               totalRequired: totalRequiredForColor,
               painted: effectivePaintedForTracker,
@@ -1793,9 +1793,9 @@ export default class TemplateManager {
             };
           }
         }
-        
+
         debugLog('[Enhanced Pixel Analysis] SUMMARY (from tileProgress):');
-        
+
         // Calculate the ACTUAL totals that will be used by mini tracker
         let totalPaintedForTracker = 0;
         let totalRequiredForTracker = 0;
@@ -1804,9 +1804,9 @@ export default class TemplateManager {
           totalRequiredForTracker += stats.totalRequired || 0;
         }
         const trackPercentage = totalRequiredForTracker > 0 ? Math.round((totalPaintedForTracker / totalRequiredForTracker) * 100) : 0;
-        
+
         debugLog(`Mini tracker will show: ${totalPaintedForTracker}/${totalRequiredForTracker} (${trackPercentage}%) - ${totalRequiredForTracker - totalPaintedForTracker} need crosshair`);
-        
+
                  // Apply wrong color logic to overall progress
          if (this.includeWrongColorsInProgress) {
            const effectivePainted = totalPainted + totalWrong;
@@ -1818,14 +1818,14 @@ export default class TemplateManager {
           debugLog(`   Total painted: ${totalPainted}/${totalRequired} (${totalRequired > 0 ? Math.round((totalPainted / totalRequired) * 100) : 0}%)`);
           debugLog(`   Wrong pixels: ${totalWrong}`);
         }
-        
+
         return colorStats;
-        
+
       } else {
         // console.warn('🚨 [Enhanced Pixel Analysis] No tile progress data available - need to wait for tiles to be processed');
         return this.getFallbackSimulatedStats(template);
       }
-      
+
     } catch (error) {
       console.error('❌ [Enhanced Pixel Analysis] Analysis failed:', error);
       return this.getFallbackSimulatedStats(template);
@@ -1844,18 +1844,18 @@ export default class TemplateManager {
   analyzeTileWithEnhancedLogic(tileKey, tileBitmap, template, canvas, hasEnhancedColors) {
     const coords = tileKey.split(',').map(Number);
     const [tileX, tileY, pixelX, pixelY] = coords;
-    
+
     // Calculate canvas position for this tile
     // For template canvas, use direct coordinates (template canvas shows the full template)
     const canvasX = pixelX - template.coords[2];
     const canvasY = pixelY - template.coords[3];
-    
+
     debugLog(` [Tile Analysis] Tile key: ${tileKey}`);
     debugLog(` [Tile Analysis] Parsed coords: tileX=${tileX}, tileY=${tileY}, pixelX=${pixelX}, pixelY=${pixelY}`);
     debugLog(` [Tile Analysis] Template base coords: (${template.coords[2]}, ${template.coords[3]})`);
     debugLog(` [Tile Analysis] Calculated canvas position: (${canvasX},${canvasY}), tile size: ${tileBitmap.width}x${tileBitmap.height}`);
     debugLog(` [Tile Analysis] Canvas total size: ${canvas.width}x${canvas.height}`);
-    
+
     // Get template bitmap data
     const tempCanvas = document.createElement('canvas');
     tempCanvas.width = tileBitmap.width;
@@ -1865,58 +1865,58 @@ export default class TemplateManager {
     tempCtx.drawImage(tileBitmap, 0, 0);
     const templateImageData = tempCtx.getImageData(0, 0, tileBitmap.width, tileBitmap.height);
     const templateData = templateImageData.data;
-    
+
     // Get canvas data for this region
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const tileWidth = Math.min(tileBitmap.width, canvas.width - canvasX);
     const tileHeight = Math.min(tileBitmap.height, canvas.height - canvasY);
-    
+
     if (tileWidth <= 0 || tileHeight <= 0) {
       console.warn(`🚨 [Tile Analysis] Invalid tile dimensions: ${tileWidth}x${tileHeight}`);
       return { colorStats: {}, totalAnalyzed: 0, totalPainted: 0, totalNeedCrosshair: 0 };
     }
-    
+
     const canvasImageData = ctx.getImageData(canvasX, canvasY, tileWidth, tileHeight);
     const canvasData = canvasImageData.data;
-    
+
     // STEP 1: Find enhanced template pixels (EXACT enhanced mode logic)
     const enhancedTemplatePixels = new Set();
     let totalTemplatePixels = 0;
     let enhancedByColor = {};
     let firstPixelsByColor = {};
-    
+
     debugLog(` [Enhanced Detection] Starting enhanced pixel detection...`);
     debugLog(` [Enhanced Detection] Has enhanced colors defined: ${hasEnhancedColors}`);
     if (hasEnhancedColors) {
       debugLog(` [Enhanced Detection] Enhanced colors list:`, Array.from(template.enhancedColors));
     }
-    
+
     for (let y = 0; y < tileBitmap.height; y++) {
       for (let x = 0; x < tileBitmap.width; x++) {
         const i = (y * tileBitmap.width + x) * 4;
         const alpha = templateData[i + 3];
-        
+
         if (alpha > 0) {
           totalTemplatePixels++;
           const r = templateData[i];
           const g = templateData[i + 1];
           const b = templateData[i + 2];
           const colorKey = `${r},${g},${b}`;
-          
+
           // Track pixels by color for debugging
           if (!enhancedByColor[colorKey]) {
             enhancedByColor[colorKey] = 0;
             firstPixelsByColor[colorKey] = `(${x},${y})`;
           }
-          
+
                      // Enhanced mode logic: include if color is enhanced OR no enhanced colors defined OR wrong colors should be enhanced
            const shouldBeEnhanced = !hasEnhancedColors || template.enhancedColors.has(colorKey) || 
              (this.enhanceWrongColors && this.isColorWrongInTile(colorKey, tileCoords));
-          
+
           if (shouldBeEnhanced) {
             enhancedTemplatePixels.add(`${x},${y}`);
             enhancedByColor[colorKey]++;
-            
+
             // Log decision for first few pixels of each color
             if (enhancedByColor[colorKey] <= 3) {
               debugLog(`[Enhanced Detection] Pixel (${x},${y}) color ${colorKey} IS ENHANCED (reason: ${hasEnhancedColors ? 'in enhanced colors list' : 'no enhanced colors defined, all included'})`);
@@ -1930,40 +1930,40 @@ export default class TemplateManager {
         }
       }
     }
-    
+
     debugLog(` [Enhanced Detection] Enhanced pixels by color:`);
     for (const [colorKey, count] of Object.entries(enhancedByColor)) {
       if (count > 0) {
         debugLog(`   ${colorKey}: ${count} pixels (first at ${firstPixelsByColor[colorKey]})`);
       }
     }
-    
+
     debugLog(` [Tile Analysis] Template pixels: ${totalTemplatePixels} total, ${enhancedTemplatePixels.size} enhanced`);
-    
+
     // STEP 2: Analyze center pixels of 3x3 blocks (enhanced mode logic)
     const colorStats = {};
     let totalAnalyzed = 0;
     let totalPainted = 0;
     let totalNeedCrosshair = 0;
-    
+
     for (let y = 0; y < tileBitmap.height; y += this.drawMult) {
       for (let x = 0; x < tileBitmap.width; x += this.drawMult) {
         const centerX = x + 1;
         const centerY = y + 1;
-        
+
         // Check if center pixel is an enhanced template pixel
         if (!enhancedTemplatePixels.has(`${centerX},${centerY}`)) continue;
-        
+
         const templateIndex = (centerY * tileBitmap.width + centerX) * 4;
         const templateR = templateData[templateIndex];
         const templateG = templateData[templateIndex + 1];
         const templateB = templateData[templateIndex + 2];
-        
+
         // Skip #deface pixels
         if (templateR === 222 && templateG === 250 && templateB === 206) continue;
-        
+
         const colorKey = `${templateR},${templateG},${templateB}`;
-        
+
         // Initialize color stats
         if (!colorStats[colorKey]) {
           colorStats[colorKey] = {
@@ -1972,31 +1972,31 @@ export default class TemplateManager {
             needsCrosshair: 0
           };
         }
-        
+
         // This pixel is required by template
         colorStats[colorKey].totalRequired++;
         totalAnalyzed++;
-        
+
         // Check if pixel is correctly painted on canvas
         let isCorrectlyPainted = false;
         let canvasColorInfo = 'no canvas data';
-        
+
         if (centerX < tileWidth && centerY < tileHeight) {
           const canvasIndex = (centerY * tileWidth + centerX) * 4;
           const canvasAlpha = canvasData[canvasIndex + 3];
-          
+
           if (canvasAlpha > 0) {
             const canvasR = canvasData[canvasIndex];
             const canvasG = canvasData[canvasIndex + 1];
             const canvasB = canvasData[canvasIndex + 2];
             canvasColorInfo = `RGBA(${canvasR},${canvasG},${canvasB},${canvasAlpha})`;
-            
+
             if (canvasR === templateR && canvasG === templateG && canvasB === templateB) {
               // Pixel is correctly painted
               isCorrectlyPainted = true;
               colorStats[colorKey].painted++;
               totalPainted++;
-              
+
               if (totalAnalyzed <= 10) { // Log first 10 pixels for debugging
                 debugLog(`[Enhanced Logic] Pixel (${centerX},${centerY}) CORRECTLY PAINTED: template=${colorKey}, canvas=${canvasColorInfo} → NO CROSSHAIR`);
               }
@@ -2017,13 +2017,13 @@ export default class TemplateManager {
             debugLog(`🚫 [Enhanced Logic] Pixel (${centerX},${centerY}) OUTSIDE BOUNDS: template=${colorKey} → NEEDS CROSSHAIR`);
           }
         }
-        
+
         // KEY INSIGHT: Crosshair only appears where pixel is NOT correctly painted
         // This is the enhanced mode logic we need to replicate
         if (!isCorrectlyPainted) {
           colorStats[colorKey].needsCrosshair++;
           totalNeedCrosshair++;
-          
+
           if (totalAnalyzed <= 10) {
             debugLog(`[Enhanced Logic] CROSSHAIR DECISION: Pixel (${centerX},${centerY}) will get crosshair because it's not correctly painted`);
           }
@@ -2034,9 +2034,9 @@ export default class TemplateManager {
         }
       }
     }
-    
+
     debugLog(` [Tile Analysis] Results: ${totalAnalyzed} analyzed, ${totalPainted} painted, ${totalNeedCrosshair} need crosshair`);
-    
+
     // Final summary of enhanced logic decisions
     debugLog(`[Enhanced Logic Summary] TILE ${tileKey}:`);
     debugLog(`   Enhanced pixels found: ${enhancedTemplatePixels.size}`);
@@ -2044,14 +2044,14 @@ export default class TemplateManager {
     debugLog(`   Correctly painted (NO crosshair): ${totalPainted}`);
     debugLog(`   Need crosshair (unpainted/wrong): ${totalNeedCrosshair}`);
     debugLog(`   Success rate: ${totalAnalyzed > 0 ? Math.round((totalPainted / totalAnalyzed) * 100) : 0}%`);
-    
+
     // Color breakdown
     debugLog(`[Enhanced Logic Summary] By color:`);
     for (const [colorKey, stats] of Object.entries(colorStats)) {
       const successRate = stats.totalRequired > 0 ? Math.round((stats.painted / stats.totalRequired) * 100) : 0;
       debugLog(`   ${colorKey}: ${stats.painted}/${stats.totalRequired} painted (${successRate}%), ${stats.needsCrosshair} need crosshair`);
     }
-    
+
     return {
       colorStats,
       totalAnalyzed,
@@ -2067,7 +2067,7 @@ export default class TemplateManager {
    */
   buildColorPaletteFromTileProgress(template) {
     const colorPalette = {};
-    
+
     try {
       // Analyze each tile bitmap to count colors (like Storage fork)
       for (const [tileKey, tileBitmap] of Object.entries(template.chunked || {})) {
@@ -2079,24 +2079,24 @@ export default class TemplateManager {
         tempCtx.drawImage(tileBitmap, 0, 0);
         const imageData = tempCtx.getImageData(0, 0, tileBitmap.width, tileBitmap.height);
         const data = imageData.data;
-        
+
         // Count center pixels only (like Storage fork)
         for (let y = 0; y < tileBitmap.height; y++) {
           for (let x = 0; x < tileBitmap.width; x++) {
             // Only count center pixels of 3x3 blocks
             if ((x % this.drawMult) !== 1 || (y % this.drawMult) !== 1) { continue; }
-            
+
             const idx = (y * tileBitmap.width + x) * 4;
             const r = data[idx];
             const g = data[idx + 1];
             const b = data[idx + 2];
             const a = data[idx + 3];
-            
+
             // Ignore transparent and semi-transparent
             if (a < 64) { continue; }
             // Ignore #deface explicitly
             if (r === 222 && g === 250 && b === 206) { continue; }
-            
+
             const colorKey = `${r},${g},${b}`;
             if (!colorPalette[colorKey]) {
               colorPalette[colorKey] = { count: 0, enabled: true };
@@ -2105,16 +2105,16 @@ export default class TemplateManager {
           }
         }
       }
-      
+
       // debugLog(`🔧 [Build Palette] Found ${Object.keys(colorPalette).length} colors in tiles`);
       for (const [colorKey, info] of Object.entries(colorPalette)) {
         debugLog(`   ${colorKey}: ${info.count} pixels`);
       }
-      
+
     } catch (error) {
       console.warn('🚨 [Build Palette] Failed to build color palette:', error);
     }
-    
+
     return colorPalette;
   }
 
@@ -2125,21 +2125,21 @@ export default class TemplateManager {
    */
   getFallbackSimulatedStats(template) {
     debugLog('[Enhanced Pixel Analysis] Using fallback simulation');
-    
+
     const colorStats = {};
-    
+
     // Use template color palette if available
     for (const [colorKey, colorData] of Object.entries(template.colorPalette || {})) {
       const required = colorData.count || 0;
-      
+
       // Create consistent pseudo-random values based on color
       const colorHash = colorKey.split(',').reduce((acc, val) => acc + parseInt(val), 0);
       const consistentRandom = (colorHash % 100) / 100;
       const completionRate = consistentRandom * 0.9; // 0-90% completion
-      
+
       const painted = Math.floor(required * completionRate);
       const needsCrosshair = required - painted;
-      
+
       colorStats[colorKey] = {
         totalRequired: required,
         painted: painted,
@@ -2147,7 +2147,7 @@ export default class TemplateManager {
         percentage: required > 0 ? Math.round((painted / required) * 100) : 0
       };
     }
-    
+
     return colorStats;
   }
 
@@ -2158,24 +2158,24 @@ export default class TemplateManager {
    getCrosshairColor() {
      try {
        let savedColor = null;
-       
+
        // Try TamperMonkey storage first
        if (typeof GM_getValue !== 'undefined') {
          const saved = GM_getValue('bmCrosshairColor', null);
          if (saved) savedColor = JSON.parse(saved);
        }
-       
+
        // Fallback to localStorage
        if (!savedColor) {
          const saved = localStorage.getItem('bmCrosshairColor');
          if (saved) savedColor = JSON.parse(saved);
        }
-       
+
        if (savedColor) return savedColor;
      } catch (error) {
        console.warn('Failed to load crosshair color:', error);
      }
-     
+
      // Default red color
      return {
        name: 'Red',
@@ -2191,7 +2191,7 @@ export default class TemplateManager {
    getCrosshairRadius() {
      try {
        let radiusValue = null;
-       
+
        // Try TamperMonkey storage first
        if (typeof GM_getValue !== 'undefined') {
          const saved = GM_getValue('bmCrosshairRadius', null);
@@ -2199,7 +2199,7 @@ export default class TemplateManager {
            radiusValue = JSON.parse(saved);
          }
        }
-       
+
        // Fallback to localStorage
        if (radiusValue === null) {
          const saved = localStorage.getItem('bmCrosshairRadius');
@@ -2207,7 +2207,7 @@ export default class TemplateManager {
            radiusValue = JSON.parse(saved);
          }
        }
-       
+
        if (radiusValue !== null) {
          // Ensure value is within valid range
          return Math.max(12, Math.min(32, radiusValue));
@@ -2215,7 +2215,7 @@ export default class TemplateManager {
      } catch (error) {
        console.warn('Failed to load crosshair radius:', error);
      }
-     
+
      return 16; // Default radius (between min 12 and max 32)
    }
 
@@ -2228,19 +2228,19 @@ export default class TemplateManager {
   getBorderEnabled() {
     try {
       let borderEnabled = null;
-      
+
       // Try TamperMonkey storage first
       if (typeof GM_getValue !== 'undefined') {
         const saved = GM_getValue('bmCrosshairBorder', null);
         if (saved !== null) borderEnabled = JSON.parse(saved);
       }
-      
+
       // Fallback to localStorage
       if (borderEnabled === null) {
         const saved = localStorage.getItem('bmCrosshairBorder');
         if (saved !== null) borderEnabled = JSON.parse(saved);
       }
-      
+
       if (borderEnabled !== null) {
         debugLog('Border setting loaded:', borderEnabled);
         return borderEnabled;
@@ -2248,7 +2248,7 @@ export default class TemplateManager {
     } catch (error) {
       console.warn('Failed to load border setting:', error);
     }
-    
+
     // Default to disabled
     debugLog('Using default border setting: false');
     return false;
@@ -2283,7 +2283,7 @@ export default class TemplateManager {
   async setIncludeWrongColorsInProgress(include) {
     this.includeWrongColorsInProgress = include;
     debugLog(`Include wrong colors in progress: ${include}`);
-    
+
     // Always save to storage directly - simpler and more reliable
     this.saveWrongColorSettings();
   }
@@ -2303,16 +2303,16 @@ export default class TemplateManager {
   async setEnhanceWrongColors(enhance) {
     this.enhanceWrongColors = enhance;
     debugLog(`Enhance wrong colors: ${enhance}`);
-    
+
     // Always save to storage directly - simpler and more reliable
     this.saveWrongColorSettings();
-    
+
     // Clear debug logs when toggling
     this._loggedWrongColors = new Set();
     this._loggedEnhancedPixels = new Set();
     this._wrongPixelsToEnhance = null;
     this._loggedWrongEnhanced = false;
-    
+
     // Force template redraw to apply enhanced mode changes
     if (this.templatesArray && this.templatesArray.length > 0) {
       debugLog(`Forcing template redraw to apply enhanced mode changes`);
@@ -2354,28 +2354,28 @@ export default class TemplateManager {
       if (typeof GM_getValue !== 'undefined') {
         const includeWrongRaw = GM_getValue('bmIncludeWrongColors', null);
         const enhanceWrongRaw = GM_getValue('bmEnhanceWrongColors', null);
-        
+
         // Check if TamperMonkey has valid values (not null and not 'null' string)
         const hasValidInclude = includeWrongRaw !== null && includeWrongRaw !== 'null';
         const hasValidEnhance = enhanceWrongRaw !== null && enhanceWrongRaw !== 'null';
-        
+
         if (hasValidInclude) {
           this.includeWrongColorsInProgress = JSON.parse(includeWrongRaw);
         }
         if (hasValidEnhance) {
           this.enhanceWrongColors = JSON.parse(enhanceWrongRaw);
         }
-        
+
         // Only return if BOTH values were found in TamperMonkey
         if (hasValidInclude && hasValidEnhance) {
           return;
         }
       }
-      
+
       // Fallback to localStorage
       const includeWrongRaw = localStorage.getItem('bmIncludeWrongColors');
       const enhanceWrongRaw = localStorage.getItem('bmEnhanceWrongColors');
-      
+
       if (includeWrongRaw !== null) {
         this.includeWrongColorsInProgress = JSON.parse(includeWrongRaw);
       }
@@ -2401,7 +2401,7 @@ export default class TemplateManager {
         GM_setValue('bmEnhanceWrongColors', JSON.stringify(this.enhanceWrongColors));
         return;
       }
-      
+
       // Fallback to localStorage
       localStorage.setItem('bmIncludeWrongColors', JSON.stringify(this.includeWrongColorsInProgress));
       localStorage.setItem('bmEnhanceWrongColors', JSON.stringify(this.enhanceWrongColors));
@@ -2421,10 +2421,10 @@ export default class TemplateManager {
     if (!tileProgress || !tileProgress.colorBreakdown) {
       return false;
     }
-    
+
     const colorData = tileProgress.colorBreakdown[colorKey];
     const hasWrongPixels = colorData && colorData.wrong > 0;
-    
+
     // Only log once per color per tile to avoid spam
     if (this.enhanceWrongColors && hasWrongPixels && !this._loggedWrongColors) {
       this._loggedWrongColors = this._loggedWrongColors || new Set();
@@ -2434,7 +2434,7 @@ export default class TemplateManager {
         this._loggedWrongColors.add(logKey);
       }
     }
-    
+
     return hasWrongPixels;
   }
 
@@ -2446,44 +2446,44 @@ export default class TemplateManager {
     */
    getWrongPixelsForSelectedColors(tileCoords, template) {
      const wrongPixels = new Set();
-     
+
      try {
        const tileProgress = this.tileProgress.get(tileCoords);
        if (!tileProgress || !tileProgress.colorBreakdown) {
          return wrongPixels;
        }
-       
+
        // Get selected colors (enhanced colors)
        const selectedColors = Array.from(template.enhancedColors);
-       
+
        if (selectedColors.length === 0) {
         //  console.log(`🎯 [Wrong Color Enhancement] No colors selected for enhancement`);
          return wrongPixels;
        }
-       
+
        debugLog(`Wrong Color Enhancement - Checking wrong pixels for selected colors: ${selectedColors.join(', ')}`);
-       
+
        // For each selected color, find wrong pixels
        for (const colorKey of selectedColors) {
          const colorData = tileProgress.colorBreakdown[colorKey];
          if (colorData && colorData.wrong > 0) {
            debugLog(`Wrong Color Enhancement - Color ${colorKey} has ${colorData.wrong} wrong pixels`);
-           
+
            // Find the actual wrong pixel coordinates for this color
            const wrongCoords = this.findWrongPixelCoordinates(tileCoords, colorKey, template);
            wrongCoords.forEach(coord => wrongPixels.add(coord));
          }
        }
-       
+
        debugLog(`Wrong Color Enhancement - Total wrong pixels to enhance: ${wrongPixels.size}`);
-       
+
      } catch (error) {
        console.warn('Failed to get wrong pixels for selected colors:', error);
      }
-     
+
      return wrongPixels;
    }
-   
+
    /** Finds wrong pixel coordinates for a specific color in a tile
     * @param {string} tileCoords - Tile coordinates "x,y"
     * @param {string} colorKey - Color key "r,g,b"
@@ -2493,21 +2493,21 @@ export default class TemplateManager {
     */
    findWrongPixelCoordinates(tileCoords, colorKey, template) {
      const wrongCoords = new Set();
-     
+
      try {
        // Parse color
        const [targetR, targetG, targetB] = colorKey.split(',').map(Number);
-       
+
        // Find template tiles for this tile coordinate
        const matchingTiles = Object.keys(template.chunked).filter(tile =>
          tile.startsWith(tileCoords)
        );
-       
+
        for (const tileKey of matchingTiles) {
          const tileBitmap = template.chunked[tileKey];
          const coords = tileKey.split(',');
          const pixelCoords = [coords[2], coords[3]];
-         
+
          // Get template bitmap data
          const tempCanvas = document.createElement('canvas');
          tempCanvas.width = tileBitmap.width;
@@ -2517,7 +2517,7 @@ export default class TemplateManager {
          tempCtx.drawImage(tileBitmap, 0, 0);
          const templateImageData = tempCtx.getImageData(0, 0, tileBitmap.width, tileBitmap.height);
          const templateData = templateImageData.data;
-         
+
          // Check each pixel for this color
          for (let y = 0; y < tileBitmap.height; y++) {
            for (let x = 0; x < tileBitmap.width; x++) {
@@ -2525,36 +2525,36 @@ export default class TemplateManager {
              if (x % this.drawMult !== 1 || y % this.drawMult !== 1) {
                continue;
              }
-             
+
              const i = (y * tileBitmap.width + x) * 4;
              const r = templateData[i];
              const g = templateData[i + 1];
              const b = templateData[i + 2];
              const a = templateData[i + 3];
-             
+
              // Skip transparent pixels
              if (a < 64) continue;
-             
+
              // Check if this is the color we're looking for
              if (r === targetR && g === targetG && b === targetB) {
                // Calculate global coordinates
                const globalX = Number(pixelCoords[0]) * this.drawMult + x;
                const globalY = Number(pixelCoords[1]) * this.drawMult + y;
-               
+
                // Add to wrong pixels set (we'll verify against canvas later)
                wrongCoords.add(`${globalX},${globalY}`);
              }
            }
          }
        }
-       
+
      } catch (error) {
        console.warn('Failed to find wrong pixel coordinates:', error);
      }
-     
+
      return wrongCoords;
    }
-   
+
    /** Applies crosshair to wrong pixels
     * @param {Uint8ClampedArray} data - Image data to modify
     * @param {Uint8ClampedArray} originalData - Original template data
@@ -2569,40 +2569,40 @@ export default class TemplateManager {
    applyCrosshairToWrongPixels(data, originalData, wrongPixels, width, height, template, context, canvasData) {
      let crosshairCount = 0;
      const crosshairColor = this.getCrosshairColor();
-     
+
      debugLog(`Wrong Color Enhancement - Applying crosshair to ${wrongPixels.size} wrong pixels`);
-     
+
      for (const pixelCoord of wrongPixels) {
        const [px, py] = pixelCoord.split(',').map(Number);
-       
+
        // Convert global coordinates to local template coordinates
        const templateOffsetX = Number(template.pixelCoords[0]) * this.drawMult;
        const templateOffsetY = Number(template.pixelCoords[1]) * this.drawMult;
        const localX = px - templateOffsetX;
        const localY = py - templateOffsetY;
-       
+
        // Check bounds
        if (localX < 0 || localX >= width || localY < 0 || localY >= height) {
          continue;
        }
-       
+
        // Apply crosshair around the wrong pixel
        const crosshairOffsets = [
          [0, -1], [0, 1], [-1, 0], [1, 0] // Orthogonal only
        ];
-       
+
        for (const [dx, dy] of crosshairOffsets) {
          const x = localX + dx;
          const y = localY + dy;
-         
+
          // Quick bounds check
          if (x < 0 || x >= width || y < 0 || y >= height) continue;
-         
+
          const i = (y * width + x) * 4;
-         
+
          // Only modify transparent template pixels
          if (originalData[i + 3] !== 0) continue;
-         
+
          // Check if pixel is already painted on canvas
          const canvasX = x + templateOffsetX;
          const canvasY = y + templateOffsetY;
@@ -2610,7 +2610,7 @@ export default class TemplateManager {
            const canvasIndex = (canvasY * context.canvas.width + canvasX) * 4;
            if (canvasData[canvasIndex + 3] > 0) continue; // Skip if already painted
          }
-         
+
          // Apply crosshair
          data[i] = crosshairColor.rgb[0];
          data[i + 1] = crosshairColor.rgb[1];
@@ -2619,10 +2619,10 @@ export default class TemplateManager {
          crosshairCount++;
        }
      }
-     
+
      debugLog(`Wrong Color Enhancement - Applied ${crosshairCount} crosshair pixels`);
    }
-   
+
    /** Detects wrong pixels by comparing template with current canvas state
     * @param {string} colorKey - Color key in format "r,g,b"
     * @param {string} tileKey - Tile key in format "x,y"
@@ -2634,11 +2634,11 @@ export default class TemplateManager {
     */
    detectWrongPixelsInTile(colorKey, tileKey, canvas, templateBitmap, templateOffset) {
     const wrongPixels = new Set();
-    
+
     try {
       // Parse color key
       const [targetR, targetG, targetB] = colorKey.split(',').map(Number);
-      
+
       // Get template bitmap data
       const tempCanvas = document.createElement('canvas');
       tempCanvas.width = templateBitmap.width;
@@ -2648,14 +2648,14 @@ export default class TemplateManager {
       tempCtx.drawImage(templateBitmap, 0, 0);
       const templateImageData = tempCtx.getImageData(0, 0, templateBitmap.width, templateBitmap.height);
       const templateData = templateImageData.data;
-      
+
       // Get canvas data for comparison
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       const canvasImageData = ctx.getImageData(templateOffset[0], templateOffset[1], templateBitmap.width, templateBitmap.height);
       const canvasData = canvasImageData.data;
-      
+
       let wrongPixelCount = 0;
-      
+
       // Compare each pixel
       for (let y = 0; y < templateBitmap.height; y++) {
         for (let x = 0; x < templateBitmap.width; x++) {
@@ -2663,18 +2663,18 @@ export default class TemplateManager {
           if (x % this.drawMult !== 1 || y % this.drawMult !== 1) {
             continue;
           }
-          
+
           const i = (y * templateBitmap.width + x) * 4;
-          
+
           // Get template color
           const templateR = templateData[i];
           const templateG = templateData[i + 1];
           const templateB = templateData[i + 2];
           const templateA = templateData[i + 3];
-          
+
           // Skip transparent template pixels
           if (templateA < 64) continue;
-          
+
           // Check if this is the color we're looking for
           if (templateR === targetR && templateG === targetG && templateB === targetB) {
             // Get canvas color at same position
@@ -2682,12 +2682,12 @@ export default class TemplateManager {
             const canvasG = canvasData[i + 1];
             const canvasB = canvasData[i + 2];
             const canvasA = canvasData[i + 3];
-            
+
             // Check if pixel is wrong (different color or unpainted)
             if (canvasA < 64 || canvasR !== targetR || canvasG !== targetG || canvasB !== targetB) {
               wrongPixels.add(`${x},${y}`);
               wrongPixelCount++;
-              
+
               // Debug log first few wrong pixels
               if (wrongPixelCount <= 5) {
                 debugLog(`Wrong Pixel Detection - Pixel (${x},${y}) - Template: ${targetR},${targetG},${targetB} vs Canvas: ${canvasR},${canvasG},${canvasB} (alpha: ${canvasA})`);
@@ -2696,15 +2696,15 @@ export default class TemplateManager {
           }
         }
       }
-      
+
       if (wrongPixelCount > 0) {
         debugLog(`Wrong Pixel Detection - Found ${wrongPixelCount} wrong pixels for color ${colorKey} in tile ${tileKey}`);
       }
-      
+
     } catch (error) {
       console.warn('Failed to detect wrong pixels:', error);
     }
-    
+
     return wrongPixels;
   }
 
@@ -2720,7 +2720,7 @@ export default class TemplateManager {
     try {
       // SMART DETECTION: Use currently displayed template or first enabled template
       let active = null;
-      
+
       if (this.smartDetectionEnabled && this.currentlyDisplayedTemplates.size === 1) {
         // Use the currently displayed template for screenshot
         const displayedTemplateKey = Array.from(this.currentlyDisplayedTemplates)[0];
@@ -2729,7 +2729,7 @@ export default class TemplateManager {
           debugLog(`📸 [Smart Screenshot] Using actively displayed template: ${active.displayName}`);
         }
       }
-      
+
       // Fallback: Use first enabled template
       if (!active && this.templatesArray) {
         for (const template of this.templatesArray) {
@@ -2741,7 +2741,7 @@ export default class TemplateManager {
           }
         }
       }
-      
+
       // Final fallback: Use first template (backward compatibility)
       if (!active) {
         active = this.templatesArray?.[0];
@@ -2749,7 +2749,7 @@ export default class TemplateManager {
           debugLog(`📸 [Smart Screenshot] Using fallback template: ${active.displayName}`);
         }
       }
-      
+
       if (!active || !Array.isArray(templateCoords) || templateCoords.length < 4) {
         throw new Error('Missing template or coordinates');
       }
@@ -2939,7 +2939,7 @@ export default class TemplateManager {
         const tilesbase64 = this.templatesJSON.templates[newKey].tiles;
         const templateTiles = {};
         let totalPixelCount = 0;
-        
+
         for (const [tile, b64] of Object.entries(tilesbase64)) {
           const templateUint8Array = base64ToUint8(b64);
           const templateBlob = new Blob([templateUint8Array], { type: "image/png" });
@@ -2994,10 +2994,10 @@ export default class TemplateManager {
           const existingKey = `${t.sortID} ${t.authorID}`;
           return existingKey === newKey;
         });
-        
+
         debugLog(`Import - Template "${displayName}" - sortID: ${template.sortID}, authorID: "${template.authorID}", newKey: "${newKey}"`);
         debugLog(`Import - Existing template check - found at index: ${existingIndex}`);
-        
+
         if (existingIndex !== -1) {
           // Replace existing template with same exact key
           this.templatesArray[existingIndex] = template;

@@ -28,7 +28,7 @@ export default class Observers {
         for (const node of mutation.addedNodes) {
 
           if (!(node instanceof HTMLElement)) {continue;} // Does not track non-HTMLElements
-          
+
           if (node.matches?.(this.targetDisplayCoords)) {
 
           }

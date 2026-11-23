@@ -79,7 +79,7 @@ export async function buildOverlayMain({ templateManager, apiManager, version, u
   let yOffset = 0;
 
   const header = overlayMain.element.querySelector('div[style*="cursor: move"]');
-  
+
   header.addEventListener('mousedown', (e) => {
     if (e.target.id === 'bm-minimize-btn') return;
     isDragging = true;
@@ -110,7 +110,7 @@ export async function buildOverlayMain({ templateManager, apiManager, version, u
   document.getElementById('bm-minimize-btn').addEventListener('click', () => {
     const content = document.getElementById('bm-content');
     const btn = document.getElementById('bm-minimize-btn');
-    
+
     if (isMinimized) {
       content.style.display = 'flex';
       content.style.opacity = '1';

@@ -52,19 +52,19 @@ export function negativeSafeModulo(a, b) {
 export function getDebugLoggingEnabled() {
   try {
     let debugEnabled = null;
-    
+
     // Try TamperMonkey storage first
     if (typeof GM_getValue !== 'undefined') {
       const saved = GM_getValue('bmDebugLoggingEnabled', null);
       if (saved !== null) debugEnabled = JSON.parse(saved);
     }
-    
+
     // Fallback to localStorage
     if (debugEnabled === null) {
       const saved = localStorage.getItem('bmDebugLoggingEnabled');
       if (saved !== null) debugEnabled = JSON.parse(saved);
     }
-    
+
     return debugEnabled !== null ? debugEnabled : false; // Default to disabled
   } catch (error) {
     return false; // Default to disabled on error
@@ -78,12 +78,12 @@ export function getDebugLoggingEnabled() {
 export function saveDebugLoggingEnabled(enabled) {
   try {
     const enabledString = JSON.stringify(enabled);
-    
+
     // Save to TamperMonkey storage
     if (typeof GM_setValue !== 'undefined') {
       GM_setValue('bmDebugLoggingEnabled', enabledString);
     }
-    
+
     // Also save to localStorage as backup
     localStorage.setItem('bmDebugLoggingEnabled', enabledString);
   } catch (error) {
@@ -168,7 +168,7 @@ export function base64ToUint8(base64) {
 export function canvasPosToLatLng(coordinates) {
   // Function provided by courtesy of CloudBurst
   if (coordinates.length !== 4) { return undefined; }
-  
+
   let actualX = (coordinates[0] * 1000) + coordinates[2];
   let actualY = (coordinates[1] * 1000) + coordinates[3];
 

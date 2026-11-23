@@ -38,7 +38,7 @@ export default class Overlay {
     this.version = version; // Version of userscript
 
     this.apiManager = null; // The API manager instance. Later populated when setApiManager is called
-    
+
     this.outputStatusId = 'bm-output-status'; // ID for status element
 
     this.overlay = null; // The overlay root DOM HTMLElement
@@ -82,7 +82,7 @@ export default class Overlay {
     for (const [property, value] of Object.entries(additionalProperties)) {
       element[property] = value;
     }
-    
+
     return element;
   }
 
@@ -335,7 +335,7 @@ export default class Overlay {
     callback(this, label, checkbox); // Runs any script passed in through the callback
     return this;
   }
-  
+
   /** Adds a `button` to the overlay.
    * This `button` element will have properties shared between all `button` elements in the overlay.
    * You can override the shared properties by using a callback.
@@ -454,7 +454,7 @@ export default class Overlay {
    * </body>
    */
   addInputFile(additionalProperties = {}, callback = () => {}) {
-    
+
     const properties = {
       'type': 'file', 
       'style': 'display: none !important; visibility: hidden !important; position: absolute !important; left: -9999px !important; width: 0 !important; height: 0 !important; opacity: 0 !important;'
@@ -476,7 +476,7 @@ export default class Overlay {
     // Prevent file input from being accessible or visible by screen-readers and tabbing
     input.setAttribute('tabindex', '-1');
     input.setAttribute('aria-hidden', 'true');
-    
+
     button.addEventListener('click', () => {
       input.click(); // Clicks the file input
     });
@@ -531,7 +531,7 @@ export default class Overlay {
   updateInnerHTML(id, html, doSafe=false) {
 
     const element = document.getElementById(id.replace(/^#/, '')); // Retrieve the element from the 'id' (removed the '#')
-    
+
     if (!element) {return;} // Kills itself if the element does not exist
 
     // Input elements don't have innerHTML, so we modify the value attribute instead
@@ -553,7 +553,7 @@ export default class Overlay {
   removeDragHandlers() {
     if (this.currentDragHandlers) {
       const { moveMe, dragHandle, mouseDownHandler, touchStartHandler, mouseMoveHandler, touchMoveHandler, mouseUpHandler, touchEndHandler, touchCancelHandler } = this.currentDragHandlers;
-      
+
       if (dragHandle && mouseDownHandler) {
         dragHandle.removeEventListener('mousedown', mouseDownHandler);
       }
@@ -575,7 +575,7 @@ export default class Overlay {
       if (touchCancelHandler) {
         document.removeEventListener('touchcancel', touchCancelHandler);
       }
-      
+
       this.currentDragHandlers = null;
     }
   }
@@ -614,35 +614,35 @@ export default class Overlay {
         // Only update DOM if position changed significantly (reduce repaints)
         const deltaX = Math.abs(currentX - targetX);
         const deltaY = Math.abs(currentY - targetY);
-        
+
         if (deltaX > 0.5 || deltaY > 0.5) {
           currentX = targetX;
           currentY = targetY;
-          
+
           // Use CSS transform for GPU acceleration instead of left/top
           moveMe.style.transform = `translate(${currentX}px, ${currentY}px)`;
           moveMe.style.left = '0px';
           moveMe.style.top = '0px';
           moveMe.style.right = '';
         }
-        
+
         animationFrame = requestAnimationFrame(updatePosition);
       }
     };
 
     // Cache initial position to avoid expensive getBoundingClientRect calls during drag
     let initialRect = null;
-    
+
     const startDrag = (clientX, clientY) => {
       isDragging = true;
       initialRect = moveMe.getBoundingClientRect();
       offsetX = clientX - initialRect.left;
       offsetY = clientY - initialRect.top;
-      
+
       // Get current position from transform or use element position
       const computedStyle = window.getComputedStyle(moveMe);
       const transform = computedStyle.transform;
-      
+
       if (transform && transform !== 'none') {
         const matrix = new DOMMatrix(transform);
         currentX = matrix.m41;
@@ -651,13 +651,13 @@ export default class Overlay {
         currentX = initialRect.left;
         currentY = initialRect.top;
       }
-      
+
       targetX = currentX;
       targetY = currentY;
-      
+
       document.body.style.userSelect = 'none';
       dragHandle.classList.add('dragging');
-      
+
       // Start animation loop
       if (animationFrame) {
         cancelAnimationFrame(animationFrame);
@@ -707,7 +707,7 @@ export default class Overlay {
 
       // 4. Check if the element is scrollable
       const isScrollable = style.overflowY === 'auto' || style.overflowY === 'scroll' || style.overflowX === 'auto' || style.overflowX === 'scroll';
-      
+
       if (isScrollable)
         return (
           current.scrollHeight > current.clientHeight
@@ -735,7 +735,7 @@ export default class Overlay {
       targetX = Math.max(minX, Math.min(newX, maxX));
       targetY = Math.max(minY, Math.min(newY, maxY));
     }
-    
+
     // Create handler functions that can be referenced for removal
     const mouseDownHandler = function(event) {
       if (isElementInteractive(event.target)) return; // No dragging if user is trying to interact with text/inputs/buttons

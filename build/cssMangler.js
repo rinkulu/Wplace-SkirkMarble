@@ -111,7 +111,7 @@ export default function mangleSelectors({
   }
 
   encoding = encoding || '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_'; // Default encoding
-  
+
   const fileInputJS = fs.readFileSync(pathJS, 'utf8'); // The JS file
   const fileInputCSS = fs.readFileSync(pathCSS, 'utf8'); // The CSS file
 
@@ -134,7 +134,7 @@ export default function mangleSelectors({
    * console.log(importMapLength); // 4
    */
   const importMapLength = Object.keys(importMap).length + (2 * !!Object.keys(importMap).length); 
-  
+
   // One of each of all matching selectors
   // File -> RegEx -> Array (Duplicates) -> Set (Unique) -> Array (Unique)
   let matchedSelectors = [...new Set([...fileInputJS.matchAll(new RegExp(`\\b${escapeRegex(inputPrefix)}[a-zA-Z0-9_-]+`, 'g'))].map(match => match[0]))];
@@ -154,7 +154,7 @@ export default function mangleSelectors({
       )
     )
   };
-  
+
   // Compile the RegEx from the selector map
   const regex = new RegExp(Object.keys(matchedSelectors).map(selector => escapeRegex(selector)).join('|'), 'g');
 

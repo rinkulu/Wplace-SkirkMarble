@@ -576,7 +576,7 @@ div:has(> #bm-input-file-template) > button {
   border-radius: .25rem;
 
   transition: background-color 0.25s;
-  
+
   /* Handle text overflow */
   white-space: nowrap;
   overflow: hidden;

@@ -98,4 +98,4 @@ body:
       placeholder: "E.g. This bug has been happening since 3.245.0"
     validations:
       required: false
-      
+

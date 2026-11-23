@@ -41,7 +41,7 @@ export default class Template {
     this.pixelCount = 0; // Total pixel count in template
     this.disabledColors = new Set(); // Set of disabled color RGB values as strings "r,g,b"
     this.enhancedColors = new Set(); // Set of enhanced color RGB values as strings "r,g,b"
-    
+
     // Performance optimization: Cache enhanced tiles
     this.enhancedTilesCache = new Map(); // key: tileKey, value: ImageBitmap with crosshair effect
     this.enhancedCacheValid = false; // Track if cache needs to be regenerated
@@ -56,7 +56,7 @@ export default class Template {
     // // console.log('Template coordinates:', this.coords);
 
     const shreadSize = 3; // Scale image factor for pixel art enhancement (must be odd)
-    
+
     // Create bitmap using a more compatible approach
     let bitmap;
     try {
@@ -67,7 +67,7 @@ export default class Template {
       const img = new Image();
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
-      
+
       await new Promise((resolve, reject) => {
         img.onload = () => {
           canvas.width = img.width;
@@ -78,28 +78,28 @@ export default class Template {
         img.onerror = reject;
         img.src = URL.createObjectURL(this.file);
       });
-      
+
       bitmap = { width: canvas.width, height: canvas.height, canvas, ctx };
     }
     const imageWidth = bitmap.width;
     const imageHeight = bitmap.height;
-    
+
     // Persist original image dimensions for later calculations (e.g., screenshots)
     this.imageWidth = imageWidth;
     this.imageHeight = imageHeight;
-    
+
     // Calculate pixel counts - total and valid (non-transparent)
     const totalPixels = imageWidth * imageHeight;
     let validPixels = 0;
     let transparentPixels = 0;
-    
+
     // Count valid pixels by analyzing the image data
     const tempCanvas = document.createElement('canvas');
     tempCanvas.width = imageWidth;
     tempCanvas.height = imageHeight;
     const tempCtx = tempCanvas.getContext('2d');
     tempCtx.imageSmoothingEnabled = false;
-    
+
     if (bitmap.canvas) {
       // Fallback method - use canvas directly
       tempCtx.drawImage(bitmap.canvas, 0, 0);
@@ -107,10 +107,10 @@ export default class Template {
       // Standard method - use bitmap
       tempCtx.drawImage(bitmap, 0, 0);
     }
-    
+
     const imageData = tempCtx.getImageData(0, 0, imageWidth, imageHeight);
     const data = imageData.data;
-    
+
     for (let i = 0; i < data.length; i += 4) {
       const alpha = data[i + 3];
       if (alpha >= 64) { // Non-transparent pixel (alpha >= 64 like in template analysis)
@@ -119,9 +119,9 @@ export default class Template {
         transparentPixels++;
       }
     }
-    
+
     // console.log(`Template pixel analysis - Dimensions: ${imageWidth}×${imageHeight}, Valid: ${validPixels.toLocaleString()}, Transparent: ${transparentPixels.toLocaleString()}`);
-    
+
     // Store pixel counts in instance properties
     this.pixelCount = totalPixels;
     this.validPixelCount = validPixels;
@@ -143,7 +143,7 @@ export default class Template {
     let tileCount = 0;
     const totalTiles = Math.ceil((imageHeight + this.coords[3] - this.coords[3]) / this.tileSize) * 
                       Math.ceil((imageWidth + this.coords[2] - this.coords[2]) / this.tileSize);
-    
+
     for (let pixelY = this.coords[3]; pixelY < imageHeight + this.coords[3]; ) {
 
       // Draws the partial tile first, if any
@@ -153,7 +153,7 @@ export default class Template {
       const drawSizeY = Math.min(this.tileSize - (pixelY % this.tileSize), imageHeight - (pixelY - this.coords[3]));
 
       for (let pixelX = this.coords[2]; pixelX < imageWidth + this.coords[2];) {
-        
+
         // Yield control periodically to prevent UI blocking
         if (tileCount % 5 === 0) {
           await new Promise(resolve => setTimeout(resolve, 0));
@@ -175,7 +175,7 @@ export default class Template {
         // Optimize canvas sizing - only resize when necessary
         const canvasWidth = drawSizeX * shreadSize;
         const canvasHeight = drawSizeY * shreadSize;
-        
+
         // Only resize canvas if dimensions changed (expensive operation)
         if (canvas.width !== canvasWidth || canvas.height !== canvasHeight) {
           canvas.width = canvasWidth;
@@ -187,7 +187,7 @@ export default class Template {
 
         // Draws the template segment on this tile segment
         context.clearRect(0, 0, canvasWidth, canvasHeight); // Clear any previous drawing (only runs when canvas size does not change)
-        
+
         // Use different drawing method based on bitmap type
         if (bitmap.canvas) {
           // Fallback method using canvas
@@ -239,16 +239,16 @@ export default class Template {
           const r = data[pixelIndex];
           const g = data[pixelIndex + 1];
           const b = data[pixelIndex + 2];
-          
+
           // Calculate x,y from pixel index for layout checks
           const totalPixelIndex = pixelIndex / 4;
           const x = totalPixelIndex % canvasWidth;
           const y = Math.floor(totalPixelIndex / canvasWidth);
-          
+
           // Fast color check using packed RGB (no string operations!)
           const packedRgb = (r << 16) | (g << 8) | b;
           const isDisabled = disabledColorsMap.has(packedRgb);
-          
+
           // If the pixel is the color #deface, draw a translucent gray checkerboard pattern
           if (r === 222 && g === 250 && b === 206) {
             if ((x + y) % 2 === 0) { // Formula for checkerboard pattern
@@ -284,17 +284,17 @@ export default class Template {
         const canvasClone = canvas.cloneNode(true);
         const cloneContext = canvasClone.getContext('2d');
         cloneContext.drawImage(canvas, 0, 0);
-        
+
         try {
           templateTiles[templateTileName] = await createImageBitmap(canvasClone);
         } catch (error) {
           templateTiles[templateTileName] = canvasClone;
         }
-        
+
         // Optimized buffer conversion - use fastest method available
         try {
           let base64Data;
-          
+
           if (canvas.convertToBlob) {
             // Modern browsers - async blob conversion
             const canvasBlob = await canvas.convertToBlob({ type: 'image/png' });
@@ -306,7 +306,7 @@ export default class Template {
             const dataURL = canvas.toDataURL('image/png');
             base64Data = dataURL.split(',')[1];
           }
-          
+
           templateTilesBuffers[templateTileName] = base64Data;
         } catch (error) {
           // Final fallback
@@ -462,24 +462,24 @@ export default class Template {
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
           const pixelIndex = (y * width + x) * 4;
-          
+
           // Only process center pixels of the 3x3 shread blocks (same logic as createTemplateTiles)
           if (x % shreadSize !== 1 || y % shreadSize !== 1) {
             continue; // Skip non-center pixels
           }
-          
+
           // Get current pixel RGB values
           const r = imageData.data[pixelIndex];
           const g = imageData.data[pixelIndex + 1];
           const b = imageData.data[pixelIndex + 2];
           const alpha = imageData.data[pixelIndex + 3];
-          
+
           // Skip transparent pixels
           if (alpha === 0) continue;
-          
+
           // Check if this color is disabled
           const isDisabled = this.isColorDisabled([r, g, b]);
-          
+
           if (isDisabled) {
             // Make disabled colors transparent (same as createTemplateTiles logic)
             imageData.data[pixelIndex + 3] = 0;
@@ -510,7 +510,7 @@ export default class Template {
    */
   async createEnhancedTiles(originalTiles) {
     const enhancedTiles = new Map();
-    
+
     for (const [tileKey, originalBitmap] of Object.entries(originalTiles)) {
       try {
         // Create canvas for processing
@@ -519,36 +519,36 @@ export default class Template {
         canvas.height = originalBitmap.height;
         const ctx = canvas.getContext('2d');
         ctx.imageSmoothingEnabled = false;
-        
+
         // Draw original bitmap
         ctx.drawImage(originalBitmap, 0, 0);
-        
+
         // Get image data for processing
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const data = imageData.data;
         const width = canvas.width;
         const height = canvas.height;
-        
+
         // Create copy of original data for reference
         const originalData = new Uint8ClampedArray(data);
-        
+
         // Find ALL template pixels (non-transparent) - like the old code
         const templatePixels = new Set();
         let totalPixelsChecked = 0;
         let opaquePixelsFound = 0;
-        
+
         console.group(`🔍 [TEMPLATE DETECTION] Scanning ALL template pixels (old logic)`);
-        
+
         for (let y = 0; y < height; y++) {
           for (let x = 0; x < width; x++) {
             const i = (y * width + x) * 4;
             const alpha = originalData[i + 3];
             totalPixelsChecked++;
-            
+
             if (alpha > 0) {
               opaquePixelsFound++;
               templatePixels.add(`${x},${y}`);
-              
+
               if (templatePixels.size <= 5) {
                 const r = originalData[i];
                 const g = originalData[i + 1];
@@ -557,29 +557,29 @@ export default class Template {
             }
           }
         }
-        
+
         debugLog(`Template pixels found: ${templatePixels.size}`);
-        
+
         console.groupEnd();
-        
+
         // Second pass: create crosshair effect around template pixels (OLD LOGIC)
         let crosshairCount = 0;
         let borderCount = 0;
         let transparentCount = 0;
         const borderEnabled = this.getBorderEnabled();
-        
+
         debugLog(`Generating crosshairs for ${templatePixels.size} pixels`);
         // console.log(`Image dimensions: ${width}x${height}`);
-        
+
         for (let y = 0; y < height; y++) {
           for (let x = 0; x < width; x++) {
             const i = (y * width + x) * 4;
             const alpha = originalData[i + 3];
-            
+
             // Only modify transparent pixels (leave template pixels with original colors)
             if (alpha === 0) {
               transparentCount++;
-              
+
               // Check for red center positions (orthogonal neighbors)
               const centerPositions = [
                 [x, y-1], // top
@@ -587,19 +587,19 @@ export default class Template {
                 [x-1, y], // left
                 [x+1, y]  // right
               ];
-              
+
               let isCenter = false;
               for (const [cx, cy] of centerPositions) {
                 // Skip if out of bounds
                 if (cx < 0 || cx >= width || cy < 0 || cy >= height) continue;
-                
+
                 // If there's a template pixel in orthogonal position
                 if (templatePixels.has(`${cx},${cy}`)) {
                   isCenter = true;
                   break;
                 }
               }
-              
+
               // Check for blue corner positions (diagonal neighbors) 
               const cornerPositions = [
                 [x+1, y+1], // bottom-right corner
@@ -607,13 +607,13 @@ export default class Template {
                 [x+1, y-1], // top-right corner
                 [x-1, y-1]  // top-left corner
               ];
-              
+
               let isCorner = false;
               if (borderEnabled) { // Only check corners if borders are enabled
                 for (const [cx, cy] of cornerPositions) {
                   // Skip if out of bounds
                   if (cx < 0 || cx >= width || cy < 0 || cy >= height) continue;
-                  
+
                   // If there's a template pixel at diagonal position
                   if (templatePixels.has(`${cx},${cy}`)) {
                     isCorner = true;
@@ -621,7 +621,7 @@ export default class Template {
                   }
                 }
               }
-              
+
               if (isCenter) {
                 // Make orthogonal neighbors red (crosshair center)
                 const crosshairColor = this.getCrosshairColor();
@@ -630,7 +630,7 @@ export default class Template {
                 data[i + 2] = crosshairColor.rgb[2];
                 data[i + 3] = crosshairColor.alpha;
                 crosshairCount++;
-                
+
                 if (crosshairCount <= 5) {
                   debugLog(`Applied crosshair at (${x},${y}) using user color`);
                 }
@@ -641,7 +641,7 @@ export default class Template {
                 data[i + 2] = 255; // Full blue
                 data[i + 3] = 200; // 80% opacity
                 borderCount++;
-                
+
                 if (borderCount <= 5) {
                   debugLog(`Applied BLUE border at (${x},${y})`);
                 }
@@ -649,14 +649,14 @@ export default class Template {
             }
           }
         }
-        
+
         debugLog(`OLD LOGIC STATISTICS:`);
         debugLog(`  Template pixels: ${templatePixels.size}`);
         debugLog(`  Transparent pixels: ${transparentCount}`);
         debugLog(`  Crosshairs applied: ${crosshairCount}`);
         debugLog(`  Blue borders applied: ${borderCount}`);
         debugLog(`  Border enabled: ${borderEnabled}`);
-        
+
         if (templatePixels.size === 0) {
           console.warn(`🚨 [CRITICAL] No template pixels found! Template might be completely transparent.`);
         } else if (crosshairCount === 0) {
@@ -666,23 +666,23 @@ export default class Template {
         } else {
           debugLog(`Crosshairs applied successfully`);
         }
-        
+
         console.groupEnd();
-        
+
         // Put processed data back
         ctx.putImageData(imageData, 0, 0);
-        
+
         // Create bitmap from processed canvas
         const enhancedBitmap = await createImageBitmap(canvas);
         enhancedTiles.set(tileKey, enhancedBitmap);
-        
+
       } catch (error) {
         console.warn(`Failed to create enhanced tile for ${tileKey}:`, error);
         // Fallback to original tile
         enhancedTiles.set(tileKey, originalTiles[tileKey]);
       }
     }
-    
+
     return enhancedTiles;
   }
 
@@ -701,24 +701,24 @@ export default class Template {
   getCrosshairColor() {
     try {
       let savedColor = null;
-      
+
       // Try TamperMonkey storage first
       if (typeof GM_getValue !== 'undefined') {
         const saved = GM_getValue('bmCrosshairColor', null);
         if (saved) savedColor = JSON.parse(saved);
       }
-      
+
       // Fallback to localStorage
       if (!savedColor) {
         const saved = localStorage.getItem('bmCrosshairColor');
         if (saved) savedColor = JSON.parse(saved);
       }
-      
+
       if (savedColor) return savedColor;
     } catch (error) {
       console.warn('Failed to load crosshair color:', error);
     }
-    
+
     // Default red color
     return {
       name: 'Red',
@@ -733,11 +733,11 @@ export default class Template {
    */
   getBorderEnabled() {
     console.group('🔲 [BORDER SETTING] Loading border configuration');
-    
+
     try {
       let borderEnabled = null;
       let source = 'none';
-      
+
       // Try TamperMonkey storage first
       if (typeof GM_getValue !== 'undefined') {
         const saved = GM_getValue('bmCrosshairBorder', null);
@@ -747,7 +747,7 @@ export default class Template {
           source = 'TamperMonkey';
         }
       }
-      
+
       // Fallback to localStorage
       if (borderEnabled === null) {
         const saved = localStorage.getItem('bmCrosshairBorder');
@@ -757,7 +757,7 @@ export default class Template {
           source = 'localStorage';
         }
       }
-      
+
       if (borderEnabled !== null) {
         debugLog(`Border setting loaded from ${source}:`, borderEnabled);
         return borderEnabled;
@@ -765,7 +765,7 @@ export default class Template {
     } catch (error) {
       console.error('❌ Failed to load border setting:', error);
     }
-    
+
     // Default to disabled
     debugLog('Using default border setting: false (no saved value found)');
     return false;

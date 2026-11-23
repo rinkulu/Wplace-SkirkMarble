@@ -26,31 +26,31 @@ function invalidateCache() {
 export function getCrosshairColor() {
   try {
     let savedColor = null;
-    
+
     // Try TamperMonkey storage first
     if (typeof GM_getValue !== 'undefined') {
       const saved = GM_getValue('bmCrosshairColor', null);
       if (saved) savedColor = JSON.parse(saved);
     }
-    
+
     // Fallback to localStorage
     if (!savedColor) {
       const saved = localStorage.getItem('bmCrosshairColor');
       if (saved) savedColor = JSON.parse(saved);
     }
-    
+
     // Auto-migrate old alpha values (180 -> 255)
     if (savedColor && savedColor.alpha === 180) {
       savedColor.alpha = 255;
       saveCrosshairColor(savedColor); // Save the migrated value
       debugLog('Auto-migrated crosshair transparency from 71% to 100%');
     }
-    
+
     if (savedColor) return savedColor;
   } catch (error) {
     console.warn('Failed to load crosshair color:', error);
   }
-  
+
   // Default red color
   return {
     name: 'Red',
@@ -66,15 +66,15 @@ export function getCrosshairColor() {
 export function saveCrosshairColor(colorConfig) {
   try {
     const colorString = JSON.stringify(colorConfig);
-    
+
     // Save to TamperMonkey storage
     if (typeof GM_setValue !== 'undefined') {
       GM_setValue('bmCrosshairColor', colorString);
     }
-    
+
     // Also save to localStorage as backup
     localStorage.setItem('bmCrosshairColor', colorString);
-    
+
     debugLog('Crosshair color saved:', colorConfig);
     invalidateCache();
   } catch (error) {
@@ -89,26 +89,26 @@ export function saveCrosshairColor(colorConfig) {
 export function getBorderEnabled() {
   try {
     let borderEnabled = null;
-    
+
     // Try TamperMonkey storage first
     if (typeof GM_getValue !== 'undefined') {
       const saved = GM_getValue('bmCrosshairBorder', null);
       if (saved !== null) borderEnabled = JSON.parse(saved);
     }
-    
+
     // Fallback to localStorage
     if (borderEnabled === null) {
       const saved = localStorage.getItem('bmCrosshairBorder');
       if (saved !== null) borderEnabled = JSON.parse(saved);
     }
-    
+
     if (borderEnabled !== null) {
       return borderEnabled;
     }
   } catch (error) {
     console.warn('Failed to load border setting:', error);
   }
-  
+
   // Default to disabled
   return false;
 }
@@ -120,15 +120,15 @@ export function getBorderEnabled() {
 export function saveBorderEnabled(enabled) {
   try {
     const enabledString = JSON.stringify(enabled);
-    
+
     // Save to TamperMonkey storage
     if (typeof GM_setValue !== 'undefined') {
       GM_setValue('bmCrosshairBorder', enabledString);
     }
-    
+
     // Also save to localStorage as backup
     localStorage.setItem('bmCrosshairBorder', enabledString);
-    
+
     invalidateCache();
   } catch (error) {
     console.error('Failed to save border setting:', error);
@@ -142,26 +142,26 @@ export function saveBorderEnabled(enabled) {
 export function getEnhancedSizeEnabled() {
   try {
     let enhancedSizeEnabled = null;
-    
+
     // Try TamperMonkey storage first
     if (typeof GM_getValue !== 'undefined') {
       const saved = GM_getValue('bmCrosshairEnhancedSize', null);
       if (saved !== null) enhancedSizeEnabled = JSON.parse(saved);
     }
-    
+
     // Fallback to localStorage
     if (enhancedSizeEnabled === null) {
       const saved = localStorage.getItem('bmCrosshairEnhancedSize');
       if (saved !== null) enhancedSizeEnabled = JSON.parse(saved);
     }
-    
+
     if (enhancedSizeEnabled !== null) {
       return enhancedSizeEnabled;
     }
   } catch (error) {
     console.warn('Failed to load enhanced size setting:', error);
   }
-  
+
   // Default to disabled
   return false;
 }
@@ -173,15 +173,15 @@ export function getEnhancedSizeEnabled() {
 export function saveEnhancedSizeEnabled(enabled) {
   try {
     const enabledString = JSON.stringify(enabled);
-    
+
     // Save to TamperMonkey storage
     if (typeof GM_setValue !== 'undefined') {
       GM_setValue('bmCrosshairEnhancedSize', enabledString);
     }
-    
+
     // Also save to localStorage as backup
     localStorage.setItem('bmCrosshairEnhancedSize', enabledString);
-    
+
     invalidateCache();
   } catch (error) {
     console.error('Failed to save enhanced size setting:', error);
@@ -195,26 +195,26 @@ export function saveEnhancedSizeEnabled(enabled) {
 export function getMiniTrackerEnabled() {
   try {
     let miniTrackerEnabled = null;
-    
+
     // Try TamperMonkey storage first
     if (typeof GM_getValue !== 'undefined') {
       const saved = GM_getValue('bmMiniTrackerEnabled', null);
       if (saved !== null) miniTrackerEnabled = JSON.parse(saved);
     }
-    
+
     // Fallback to localStorage
     if (miniTrackerEnabled === null) {
       const saved = localStorage.getItem('bmMiniTrackerEnabled');
       if (saved !== null) miniTrackerEnabled = JSON.parse(saved);
     }
-    
+
     if (miniTrackerEnabled !== null) {
       return miniTrackerEnabled;
     }
   } catch (error) {
     console.warn('Failed to load mini tracker setting:', error);
   }
-  
+
   // Default to enabled
   return true;
 }
@@ -226,15 +226,15 @@ export function getMiniTrackerEnabled() {
 export function saveMiniTrackerEnabled(enabled) {
   try {
     const enabledString = JSON.stringify(enabled);
-    
+
     // Save to TamperMonkey storage
     if (typeof GM_setValue !== 'undefined') {
       GM_setValue('bmMiniTrackerEnabled', enabledString);
     }
-    
+
     // Also save to localStorage as backup
     localStorage.setItem('bmMiniTrackerEnabled', enabledString);
-    
+
     invalidateCache();
   } catch (error) {
     console.error('Failed to save mini tracker setting:', error);
@@ -248,26 +248,26 @@ export function saveMiniTrackerEnabled(enabled) {
 export function getCollapseMinEnabled() {
   try {
     let collapseMinEnabled = null;
-    
+
     // Try TamperMonkey storage first
     if (typeof GM_getValue !== 'undefined') {
       const saved = GM_getValue('bmCollapseMinEnabled', null);
       if (saved !== null) collapseMinEnabled = JSON.parse(saved);
     }
-    
+
     // Fallback to localStorage
     if (collapseMinEnabled === null) {
       const saved = localStorage.getItem('bmCollapseMinEnabled');
       if (saved !== null) collapseMinEnabled = JSON.parse(saved);
     }
-    
+
     if (collapseMinEnabled !== null) {
       return collapseMinEnabled;
     }
   } catch (error) {
     console.warn('Failed to load collapse min setting:', error);
   }
-  
+
   // Default to disabled
   return false;
 }
@@ -279,15 +279,15 @@ export function getCollapseMinEnabled() {
 export function saveCollapseMinEnabled(enabled) {
   try {
     const enabledString = JSON.stringify(enabled);
-    
+
     // Save to TamperMonkey storage
     if (typeof GM_setValue !== 'undefined') {
       GM_setValue('bmCollapseMinEnabled', enabledString);
     }
-    
+
     // Also save to localStorage as backup
     localStorage.setItem('bmCollapseMinEnabled', enabledString);
-    
+
     invalidateCache();
   } catch (error) {
     console.error('Failed to save collapse min setting:', error);
@@ -331,19 +331,19 @@ export function saveMobileMode(enabled) {
 export function getTileRefreshPaused() {
   try {
     let pausedState = null;
-    
+
     // Try TamperMonkey storage first
     if (typeof GM_getValue !== 'undefined') {
       const saved = GM_getValue('bmTileRefreshPaused', null);
       if (saved !== null) pausedState = JSON.parse(saved);
     }
-    
+
     // Fallback to localStorage
     if (pausedState === null) {
       const saved = localStorage.getItem('bmTileRefreshPaused');
       if (saved !== null) pausedState = JSON.parse(saved);
     }
-    
+
     if (pausedState !== null) {
       debugLog('⏸️ Tile refresh pause setting loaded:', pausedState);
       return pausedState;
@@ -351,7 +351,7 @@ export function getTileRefreshPaused() {
   } catch (error) {
     console.warn('Failed to load tile refresh pause setting:', error);
   }
-  
+
   // Default to not paused
   debugLog('⏸️ Using default tile refresh pause setting: false');
   return false;
@@ -364,15 +364,15 @@ export function getTileRefreshPaused() {
 export function saveTileRefreshPaused(paused) {
   try {
     const pausedString = JSON.stringify(paused);
-    
+
     // Save to TamperMonkey storage
     if (typeof GM_setValue !== 'undefined') {
       GM_setValue('bmTileRefreshPaused', pausedString);
     }
-    
+
     // Also save to localStorage as backup
     localStorage.setItem('bmTileRefreshPaused', pausedString);
-    
+
     debugLog('⏸️ Tile refresh pause setting saved:', paused);
     invalidateCache();
   } catch (error) {
@@ -387,7 +387,7 @@ export function saveTileRefreshPaused(paused) {
 export function getSmartTileCacheEnabled() {
   try {
     let cacheEnabled = null;
-    
+
     // Try TamperMonkey storage first
     if (typeof GM_getValue !== 'undefined') {
       const saved = GM_getValue('bmSmartTileCache', null);
@@ -395,7 +395,7 @@ export function getSmartTileCacheEnabled() {
         cacheEnabled = JSON.parse(saved);
       }
     }
-    
+
     // Fallback to localStorage
     if (cacheEnabled === null) {
       const saved = localStorage.getItem('bmSmartTileCache');
@@ -403,7 +403,7 @@ export function getSmartTileCacheEnabled() {
         cacheEnabled = JSON.parse(saved);
       }
     }
-    
+
     if (cacheEnabled !== null) {
       debugLog('🧠 Smart tile cache setting loaded:', cacheEnabled);
       return cacheEnabled;
@@ -411,7 +411,7 @@ export function getSmartTileCacheEnabled() {
   } catch (error) {
     console.warn('Failed to load smart tile cache setting:', error);
   }
-  
+
   // Default to enabled for better performance
   debugLog('🧠 Using default smart tile cache setting: true');
   return true;
@@ -424,15 +424,15 @@ export function getSmartTileCacheEnabled() {
 export function saveSmartTileCacheEnabled(enabled) {
   try {
     const enabledString = JSON.stringify(enabled);
-    
+
     // Save to TamperMonkey storage
     if (typeof GM_setValue !== 'undefined') {
       GM_setValue('bmSmartTileCache', enabledString);
     }
-    
+
     // Also save to localStorage as backup
     localStorage.setItem('bmSmartTileCache', enabledString);
-    
+
     debugLog('🧠 Smart tile cache setting saved:', enabled);
     invalidateCache();
   } catch (error) {
@@ -447,19 +447,19 @@ export function saveSmartTileCacheEnabled(enabled) {
 export function getSmartDetectionEnabled() {
   try {
     let smartDetectionEnabled = null;
-    
+
     // Try TamperMonkey storage first
     if (typeof GM_getValue !== 'undefined') {
       const saved = GM_getValue('bmSmartDetectionEnabled', null);
       if (saved !== null) smartDetectionEnabled = JSON.parse(saved);
     }
-    
+
     // Fallback to localStorage
     if (smartDetectionEnabled === null) {
       const saved = localStorage.getItem('bmSmartDetectionEnabled');
       if (saved !== null) smartDetectionEnabled = JSON.parse(saved);
     }
-    
+
     if (smartDetectionEnabled !== null) {
       debugLog('Smart detection setting loaded:', smartDetectionEnabled);
       return smartDetectionEnabled;
@@ -467,7 +467,7 @@ export function getSmartDetectionEnabled() {
   } catch (error) {
     console.warn('Failed to load smart detection setting:', error);
   }
-  
+
   // Default to enabled
   debugLog('Using default smart detection setting: true');
   return true;
@@ -480,15 +480,15 @@ export function getSmartDetectionEnabled() {
 export function saveSmartDetectionEnabled(enabled) {
   try {
     const enabledString = JSON.stringify(enabled);
-    
+
     // Save to TamperMonkey storage
     if (typeof GM_setValue !== 'undefined') {
       GM_setValue('bmSmartDetectionEnabled', enabledString);
     }
-    
+
     // Also save to localStorage as backup
     localStorage.setItem('bmSmartDetectionEnabled', enabledString);
-    
+
     debugLog('Smart detection setting saved:', enabled);
     invalidateCache();
   } catch (error) {
@@ -503,19 +503,19 @@ export function saveSmartDetectionEnabled(enabled) {
 export function getNavigationMethod() {
   try {
     let navigationMethod = null;
-    
+
     // Try TamperMonkey storage first
     if (typeof GM_getValue !== 'undefined') {
       const saved = GM_getValue('bmNavigationMethod', null);
       if (saved !== null) navigationMethod = JSON.parse(saved);
     }
-    
+
     // Fallback to localStorage
     if (navigationMethod === null) {
       const saved = localStorage.getItem('bmNavigationMethod');
       if (saved !== null) navigationMethod = JSON.parse(saved);
     }
-    
+
     if (navigationMethod !== null) {
       debugLog('Navigation method setting loaded:', navigationMethod);
       return navigationMethod;
@@ -523,7 +523,7 @@ export function getNavigationMethod() {
   } catch (error) {
     console.warn('Failed to load navigation method setting:', error);
   }
-  
+
   // Default to flyto
   debugLog('Using default navigation method setting: flyto');
   return 'flyto';
@@ -536,15 +536,15 @@ export function getNavigationMethod() {
 export function saveNavigationMethod(method) {
   try {
     const methodString = JSON.stringify(method);
-    
+
     // Save to TamperMonkey storage
     if (typeof GM_setValue !== 'undefined') {
       GM_setValue('bmNavigationMethod', methodString);
     }
-    
+
     // Also save to localStorage as backup
     localStorage.setItem('bmNavigationMethod', methodString);
-    
+
     debugLog('Navigation method setting saved:', method);
     invalidateCache();
   } catch (error) {
@@ -565,13 +565,13 @@ export function getDragModeEnabled() {
         return JSON.parse(tmValue);
       }
     }
-    
+
     // Fallback to localStorage
     const localValue = localStorage.getItem('bmDragMode');
     if (localValue !== null) {
       return JSON.parse(localValue);
     }
-    
+
     // Default to true (full overlay drag)
     return true;
   } catch (error) {
@@ -587,15 +587,15 @@ export function getDragModeEnabled() {
 export function saveDragModeEnabled(enabled) {
   try {
     const enabledString = JSON.stringify(enabled);
-    
+
     // Save to TamperMonkey storage
     if (typeof GM_setValue !== 'undefined') {
       GM_setValue('bmDragMode', enabledString);
     }
-    
+
     // Also save to localStorage as backup
     localStorage.setItem('bmDragMode', enabledString);
-    
+
     debugLog('Drag mode setting saved:', enabled);
     invalidateCache();
   } catch (error) {

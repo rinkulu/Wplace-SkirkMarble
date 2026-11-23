@@ -49,7 +49,7 @@ function getCanvasStateHash() {
  */
 function initializeSmartTileCache() {
   smartTileCacheEnabled = getSmartTileCacheEnabled();
-  
+
   // Check cache version and clear if outdated
   try {
     const storedVersion = localStorage.getItem(CACHE_VERSION_KEY);
@@ -58,12 +58,12 @@ function initializeSmartTileCache() {
       clearSmartTileCache();
       localStorage.setItem(CACHE_VERSION_KEY, cacheVersion);
     }
-    
+
     // Load cache statistics
     const stats = JSON.parse(localStorage.getItem(CACHE_STATS_KEY) || '{"hits":0,"misses":0}');
     cacheHits = stats.hits || 0;
     cacheMisses = stats.misses || 0;
-    
+
     debugLog(`[Tile Cache] Initialized - Enabled: ${smartTileCacheEnabled}, Cache size: ${smartTileCache.size}`);
   } catch (error) {
     console.warn('Failed to initialize smart tile cache:', error);
@@ -83,7 +83,7 @@ function generateCacheKey(tileCoords, templateArray, tileBlob) {
   const coordsKey = Array.isArray(tileCoords) ? 
     tileCoords[0].toString().padStart(4, '0') + ',' + tileCoords[1].toString().padStart(4, '0') : 
     tileCoords.toString();
-  
+
   // Create a simple hash of active templates and their settings
   let templateHash = '';
   if (templateArray && templateArray.length > 0) {
@@ -93,7 +93,7 @@ function generateCacheKey(tileCoords, templateArray, tileBlob) {
       .sort()
       .join('|');
   }
-  
+
   // Create a simple hash of the tile content to detect canvas changes
   let contentHash = 'nodata';
   if (tileBlob && tileBlob.size) {
@@ -101,7 +101,7 @@ function generateCacheKey(tileCoords, templateArray, tileBlob) {
     // This will change when pixels are painted on the tile
     contentHash = `${tileBlob.size}_${tileBlob.type}`;
   }
-  
+
   return `${coordsKey}_${templateHash}_${contentHash}`;
 }
 
@@ -118,18 +118,18 @@ function updateCacheAccess(key) {
  */
 function evictLRUEntries() {
   if (smartTileCache.size <= maxCacheSize) return;
-  
+
   // Sort by access time and remove oldest entries
   const sortedEntries = Array.from(cacheAccessOrder.entries())
     .sort(([,a], [,b]) => a - b);
-  
+
   const entriesToRemove = sortedEntries.slice(0, smartTileCache.size - maxCacheSize + 10);
-  
+
   for (const [key] of entriesToRemove) {
     smartTileCache.delete(key);
     cacheAccessOrder.delete(key);
   }
-  
+
     debugLog(`[Tile Cache] Evicted ${entriesToRemove.length} LRU entries, cache size now: ${smartTileCache.size}`);
 }
 
@@ -140,12 +140,12 @@ function evictLRUEntries() {
  */
 function storeInSmartCache(cacheKey, processedTile) {
   if (!smartTileCacheEnabled) return;
-  
+
   try {
     smartTileCache.set(cacheKey, processedTile);
     updateCacheAccess(cacheKey);
     evictLRUEntries();
-    
+
     // Save cache statistics periodically
     if ((cacheHits + cacheMisses) % 50 === 0) {
       saveCacheStatistics();
@@ -162,14 +162,14 @@ function storeInSmartCache(cacheKey, processedTile) {
  */
 function getFromSmartCache(cacheKey) {
   if (!smartTileCacheEnabled) return null;
-  
+
   if (smartTileCache.has(cacheKey)) {
     updateCacheAccess(cacheKey);
     cacheHits++;
     debugLog(`[Tile Cache] HIT for key: ${cacheKey.substring(0, 20)}...`);
     return smartTileCache.get(cacheKey);
   }
-  
+
   cacheMisses++;
   debugLog(`[Tile Cache] MISS for key: ${cacheKey.substring(0, 20)}...`);
   return null;
@@ -222,11 +222,11 @@ export function getSmartCacheStats() {
 export function toggleSmartTileCache() {
   smartTileCacheEnabled = !smartTileCacheEnabled;
   saveSmartTileCacheEnabled(smartTileCacheEnabled);
-  
+
   if (!smartTileCacheEnabled) {
     clearSmartTileCache();
   }
-  
+
   debugLog(`[Tile Cache] Toggled ${smartTileCacheEnabled ? 'ON' : 'OFF'}`);
   return smartTileCacheEnabled;
 }
@@ -249,19 +249,19 @@ export function invalidateCacheForSettingsChange() {
 export function initializeTileRefreshPause(templateManager) {
   // Initialize smart cache system first
   initializeSmartTileCache();
-  
+
   // Load the saved pause state
   tileRefreshPaused = getTileRefreshPaused();
-  
+
   // Store reference to original function and wrap it with smart caching
   if (!originalDrawTemplateOnTile) {
     originalDrawTemplateOnTile = templateManager.drawTemplateOnTile.bind(templateManager);
-    
+
     // Wrap the original function with smart caching and freeze functionality
     templateManager.drawTemplateOnTile = async function(tileBlob, tileCoords) {
       // Generate cache key for smart cache
       const cacheKey = generateCacheKey(tileCoords, this.templatesArray, tileBlob);
-      
+
       // Try to get from smart cache first (if enabled and not paused)
       if (!tileRefreshPaused && smartTileCacheEnabled) {
         const cachedResult = getFromSmartCache(cacheKey);
@@ -269,34 +269,34 @@ export function initializeTileRefreshPause(templateManager) {
           return cachedResult;
         }
       }
-      
+
       // Process tile with original function (cache miss or disabled)
       const result = await originalDrawTemplateOnTile(tileBlob, tileCoords);
-      
+
       // Store in smart cache for future use
       if (!tileRefreshPaused && !isCapturingState && smartTileCacheEnabled) {
         storeInSmartCache(cacheKey, result);
-        
+
         // Also store in frozen cache for pause functionality
         const tileKey = Array.isArray(tileCoords) ? 
           tileCoords[0].toString().padStart(4, '0') + ',' + tileCoords[1].toString().padStart(4, '0') : 
           tileCoords.toString();
         frozenTileCache.set(tileKey, result);
-        
+
         // Limit frozen cache size to prevent memory issues
         if (frozenTileCache.size > 100) {
           const firstKey = frozenTileCache.keys().next().value;
           frozenTileCache.delete(firstKey);
         }
       }
-      
+
       return result;
     };
   }
-  
+
   // Apply the pause state
   applyTileRefreshPause(templateManager);
-  
+
   debugLog('[Tile Manager] Initialized with cache and pause functionality. Paused:', tileRefreshPaused);
 }
 
@@ -312,13 +312,13 @@ function applyTileRefreshPause(templateManager) {
       const tileKey = Array.isArray(tileCoords) ? 
         tileCoords[0].toString().padStart(4, '0') + ',' + tileCoords[1].toString().padStart(4, '0') : 
         tileCoords.toString();
-      
+
       // Check if we have a cached version with templates applied
       if (frozenTileCache.has(tileKey)) {
         debugLog('🧊 [Tile Refresh Paused] Using frozen tile cache for:', tileKey);
         return frozenTileCache.get(tileKey);
       }
-      
+
       // If no cache, return original blob (fallback)
       debugLog('⏸️ [Tile Refresh Paused] No cache for tile:', tileKey, '- returning original');
       return tileBlob;
@@ -329,7 +329,7 @@ function applyTileRefreshPause(templateManager) {
       templateManager.drawTemplateOnTile = async function(tileBlob, tileCoords) {
         // Generate cache key for smart cache
         const cacheKey = generateCacheKey(tileCoords, this.templatesArray, tileBlob);
-        
+
         // Try to get from smart cache first
         if (smartTileCacheEnabled) {
           const cachedResult = getFromSmartCache(cacheKey);
@@ -337,27 +337,27 @@ function applyTileRefreshPause(templateManager) {
             return cachedResult;
           }
         }
-        
+
         // Process tile with original function (cache miss or disabled)
         const result = await originalDrawTemplateOnTile(tileBlob, tileCoords);
-        
+
         // Store in smart cache for future use
         if (!tileRefreshPaused && !isCapturingState && smartTileCacheEnabled) {
           storeInSmartCache(cacheKey, result);
-          
+
           // Also store in frozen cache for pause functionality
           const tileKey = Array.isArray(tileCoords) ? 
             tileCoords[0].toString().padStart(4, '0') + ',' + tileCoords[1].toString().padStart(4, '0') : 
             tileCoords.toString();
           frozenTileCache.set(tileKey, result);
-          
+
           // Limit frozen cache size to prevent memory issues
           if (frozenTileCache.size > 100) {
             const firstKey = frozenTileCache.keys().next().value;
             frozenTileCache.delete(firstKey);
           }
         }
-        
+
         return result;
       };
     }
@@ -389,17 +389,17 @@ export function toggleTileRefreshPause(templateManager) {
     // We're about to resume - the cache will be used for new tiles
     debugLog('▶️ [Resume Tiles] Resuming live tile processing');
   }
-  
+
   tileRefreshPaused = !tileRefreshPaused;
-  
+
   // Save the new state
   saveTileRefreshPaused(tileRefreshPaused);
-  
+
   // Apply the new state
   applyTileRefreshPause(templateManager);
-  
+
   debugLog('⏸️ Tile refresh pause toggled. Now paused:', tileRefreshPaused);
-  
+
   return tileRefreshPaused;
 }
 
